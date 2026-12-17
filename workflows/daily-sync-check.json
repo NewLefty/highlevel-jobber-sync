@@ -1,0 +1,471 @@
+{
+  "name": "Water Treatment Demo: Daily Sync Check",
+  "nodes": [
+    {
+      "id": "20fa3cef-b067-5b01-92f4-707408c7109d",
+      "name": "Twice a Day (7am, 3pm)",
+      "notes": "Runs at 7am and 3pm in the workflow's timezone (America/Los_Angeles).",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7,15 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "44ad4857-acb6-5688-9bf3-9045914e94c8",
+      "name": "Check Config",
+      "notes": "Non-secret IDs for the HighLevel test sub-account, the time window (last 24 hours, skipping the newest 15 minutes so in-flight syncs aren't flagged), and whether a day with no leads counts as a problem (off for the test account, on in production). Stage order (New Lead to Completed, with Quote Sent and Quote Approved since 2026-11-18) is used to check that a quote moved its lead's opportunity at least that far.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ddaba8bb-53ec-5b56-8a37-342eb756de1d",
+              "name": "runAt",
+              "value": "={{ $now.toUTC().toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "52bd8b3b-cbcd-5d1d-a1e4-ae6acca073a0",
+              "name": "lookbackHours",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "3eb297e2-da14-5831-8138-8ea8f0f94d10",
+              "name": "graceMinutes",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "ee516074-53f0-5a5d-b160-55de24827c71",
+              "name": "alertOnQuietDay",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cb74e2ad-2df8-5e93-8f54-85f10fe074c5",
+              "name": "timezone",
+              "value": "America/Los_Angeles",
+              "type": "string"
+            },
+            {
+              "id": "c1feae0c-efe5-5807-8c20-98852dca2421",
+              "name": "locationId",
+              "value": "YOUR-HIGHLEVEL-LOCATION-ID",
+              "type": "string"
+            },
+            {
+              "id": "7c722f62-94a6-5d01-b581-246ab705c163",
+              "name": "pipelineId",
+              "value": "YOUR-PIPELINE-ID",
+              "type": "string"
+            },
+            {
+              "id": "4eae29b4-918c-59c3-bfc3-42a168fae8a8",
+              "name": "formId",
+              "value": "YOUR-FORM-ID",
+              "type": "string"
+            },
+            {
+              "id": "455865b3-b0eb-5a9b-bf5e-a440463a9e23",
+              "name": "stageBooked",
+              "value": "YOUR-STAGE-ID-BOOKED",
+              "type": "string"
+            },
+            {
+              "id": "48323812-8003-52ea-a0d3-e99258433b53",
+              "name": "stageCompleted",
+              "value": "YOUR-STAGE-ID-COMPLETED",
+              "type": "string"
+            },
+            {
+              "id": "97a0f444-a28d-5156-9a9f-e92b12b83743",
+              "name": "stageNames",
+              "value": "={{ { 'YOUR-STAGE-ID-NEW-LEAD': 'New Lead', 'YOUR-STAGE-ID-SENT-TO-JOBBER': 'Sent to Jobber', 'YOUR-STAGE-ID-QUOTE-SENT': 'Quote Sent', 'YOUR-STAGE-ID-QUOTE-APPROVED': 'Quote Approved', 'YOUR-STAGE-ID-BOOKED': 'Booked', 'YOUR-STAGE-ID-COMPLETED': 'Completed' } }}",
+              "type": "object"
+            },
+            {
+              "id": "6da1e2a5-47ad-5026-aa0c-35eaf7108949",
+              "name": "oppFieldJobberRequestId",
+              "value": "YOUR-OPP-FIELD-ID-JOBBER-REQUEST-ID",
+              "type": "string"
+            },
+            {
+              "id": "d375f7e0-7adf-52eb-ae81-befaae6c390f",
+              "name": "oppFieldJobberJobId",
+              "value": "YOUR-OPP-FIELD-ID-JOBBER-JOB-ID",
+              "type": "string"
+            },
+            {
+              "id": "f68958ab-2b5f-5c08-9881-40caacf40d11",
+              "name": "stageQuoteSent",
+              "value": "YOUR-STAGE-ID-QUOTE-SENT",
+              "type": "string"
+            },
+            {
+              "id": "480b331e-1a6f-532c-9f2b-818d8c008627",
+              "name": "stageQuoteApproved",
+              "value": "YOUR-STAGE-ID-QUOTE-APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "156ee9c4-798c-5f71-8d9a-3ae40e42e9da",
+              "name": "stageOrder",
+              "value": "={{ ['YOUR-STAGE-ID-NEW-LEAD', 'YOUR-STAGE-ID-SENT-TO-JOBBER', 'YOUR-STAGE-ID-QUOTE-SENT', 'YOUR-STAGE-ID-QUOTE-APPROVED', 'YOUR-STAGE-ID-BOOKED', 'YOUR-STAGE-ID-COMPLETED'] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0026a0f8-13d3-5b93-b677-10d577626f52",
+      "name": "Get Form Submissions",
+      "notes": "Why HTTP: n8n's HighLevel node doesn't support Private Integration tokens. Source of truth for leads: every submission of the Free Water Test Request form. The date range is widened by a day on each side; the exact window is applied in Compare Records.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        448,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://services.leadconnectorhq.com/forms/submissions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "locationId",
+              "value": "={{ $json.locationId }}"
+            },
+            {
+              "name": "formId",
+              "value": "={{ $json.formId }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "startAt",
+              "value": "={{ DateTime.fromISO($json.runAt).minus({ hours: $json.lookbackHours + 24 }).toFormat('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "endAt",
+              "value": "={{ DateTime.fromISO($json.runAt).plus({ days: 1 }).toFormat('yyyy-MM-dd') }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "1e2ef510-83b8-57ab-93b5-2ae9084d8a1d",
+      "name": "Get Pipeline Opportunities",
+      "notes": "Why HTTP: n8n's HighLevel node doesn't support Private Integration tokens. Reads the pipeline's opportunities with their Jobber Request ID and Job ID fields (advanced search, same as the status workflow).",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        672,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/opportunities/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Check Config').item.json.locationId, query: '', limit: 100, page: 1, additionalDetails: { notes: false, tasks: false, calendarEvents: false, unReadConversations: false }, filters: [ { field: 'pipeline_id', operator: 'eq', value: $('Check Config').item.json.pipelineId } ] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "f299164d-85a9-5905-a77e-5473098f4fec",
+      "name": "Get Recent Jobber Jobs",
+      "notes": "Why HTTP: n8n has no Jobber node. Source of truth for jobs and quotes, in one call: jobs created or completed (closed) in the window, and quotes sent or updated in the window (added 2026-11-18). Deleted jobs can't be listed, so deletes aren't checked.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        896,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query RecentJobs { created: jobs(first: 50, filter: { createdAt: { after: \"' + DateTime.fromISO($('Check Config').item.json.runAt).minus({ hours: $('Check Config').item.json.lookbackHours }).toUTC().toISO() + '\" } }) { nodes { ...JobFields } pageInfo { hasNextPage } } completed: jobs(first: 50, filter: { completedAt: { after: \"' + DateTime.fromISO($('Check Config').item.json.runAt).minus({ hours: $('Check Config').item.json.lookbackHours }).toUTC().toISO() + '\" } }) { nodes { ...JobFields } pageInfo { hasNextPage } } sentQuotes: quotes(first: 50, filter: { sentAt: { after: \"' + DateTime.fromISO($('Check Config').item.json.runAt).minus({ hours: $('Check Config').item.json.lookbackHours }).toUTC().toISO() + '\" } }) { nodes { ...QuoteFields } pageInfo { hasNextPage } } updatedQuotes: quotes(first: 50, filter: { updatedAt: { after: \"' + DateTime.fromISO($('Check Config').item.json.runAt).minus({ hours: $('Check Config').item.json.lookbackHours }).toUTC().toISO() + '\" } }) { nodes { ...QuoteFields } pageInfo { hasNextPage } } } fragment QuoteFields on Quote { id quoteNumber quoteStatus sentAt amounts { total } request { id } client { name } lastTransitioned { approvedAt } } fragment JobFields on Job { id jobNumber title total createdAt completedAt request { id } quote { request { id } } client { name } visits(first: 20) { nodes { isComplete } } }' }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "9af81da3-b14d-5214-8b22-39c93ec6f2a9",
+      "name": "Compare Records",
+      "notes": "Why Code: Compare Datasets and Merge considered. The match keys sit inside each opportunity's customFields array and each record needs its own rule (lead synced, lead reached Jobber, job stage by Jobber status, quote stage reached), so one node replaces about 10 Split Out, Merge, IF and Set nodes. An empty or failed API response throws, so a broken read sends the error alert instead of a false all-clear.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const cfg = $('Check Config').first().json;\nconst subsRes = $('Get Form Submissions').first().json;\nconst oppsRes = $('Get Pipeline Opportunities').first().json;\nconst jobsRes = $('Get Recent Jobber Jobs').first().json;\nif (!Array.isArray(subsRes.submissions)) throw new Error('HighLevel form submissions response had no submissions list');\nif (!Array.isArray(oppsRes.opportunities)) throw new Error('HighLevel opportunity search response had no opportunities list');\nif (jobsRes.errors?.length || !jobsRes.data) throw new Error('Jobber jobs query failed: ' + (jobsRes.errors?.[0]?.message ?? 'no data'));\n\nconst subs = subsRes.submissions;\nconst opps = oppsRes.opportunities;\nconst runAt = new Date(cfg.runAt).getTime();\nconst start = runAt - cfg.lookbackHours * 3600e3;\nconst end = runAt - cfg.graceMinutes * 60e3;\nconst ms = t => (t ? new Date(t).getTime() : NaN);\nconst inWindow = t => ms(t) >= start && ms(t) <= end;\nconst when = t => DateTime.fromMillis(typeof t === 'number' ? t : ms(t)).setZone(cfg.timezone).toFormat('LLL d, h:mm a ZZZZ');\nconst field = (o, id) => String((o.customFields ?? []).find(f => f.id === id)?.fieldValueString ?? '');\nconst money = n => '$' + Number(n ?? 0).toFixed(2);\nconst rank = id => cfg.stageOrder.indexOf(id);\nconst describe = o => `${cfg.stageNames[o.pipelineStageId] ?? 'unknown stage'}, ${o.status}, ${money(o.monetaryValue)}`;\nconst issues = [];\nconst warnings = [];\n\n// 1. Every form fill should get its own lead opportunity within 2 minutes (the sync takes a few seconds),\n//    holding a Jobber Request ID. A repeat fill within 10 minutes is dropped on purpose by the sync, so it is skipped.\nconst leads = subs.filter(s => s.formId === cfg.formId && inWindow(s.createdAt)).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));\nconst leadOpps = opps.filter(o => !(field(o, cfg.oppFieldJobberJobId) && !field(o, cfg.oppFieldJobberRequestId)));\nconst used = new Set();\nconst lastSynced = {};\nfor (const s of leads) {\n  const t = ms(s.createdAt);\n  if (t - (lastSynced[s.contactId] ?? -Infinity) < 10 * 60e3) continue;\n  const who = `${s.name || 'Unknown'} (${s.email || 'no email'})`;\n  const opp = leadOpps.find(o => o.contactId === s.contactId && !used.has(o.id) && ms(o.createdAt) >= t - 60e3 && ms(o.createdAt) <= t + 2 * 60e3);\n  if (!opp) {\n    issues.push(`Lead never synced: ${who} filled the form ${when(t)} and no opportunity exists for it. The HighLevel workflow may be off, n8n refused or failed the call, or the opportunity was deleted since.`);\n    continue;\n  }\n  used.add(opp.id);\n  lastSynced[s.contactId] = t;\n  if (!field(opp, cfg.oppFieldJobberRequestId)) issues.push(`Lead not in Jobber: ${who} has an opportunity but no Jobber Request ID. The sync stopped partway.`);\n}\n\n// 2. Every job created or closed in Jobber should have an opportunity in the matching stage and status.\nconst jd = jobsRes.data;\nconst jobs = new Map([...(jd.created?.nodes ?? []), ...(jd.completed?.nodes ?? [])].map(j => [j.id, j]));\nlet jobsChecked = 0;\nfor (const j of jobs.values()) {\n  if (ms(j.completedAt) > end) continue;\n  if (!inWindow(j.createdAt) && !inWindow(j.completedAt)) continue;\n  jobsChecked++;\n  const label = `Job #${j.jobNumber} for ${j.client?.name ?? 'unknown client'} (${money(j.total)})`;\n  const expected = !j.completedAt ? 'booked' : (j.visits?.nodes ?? []).some(v => v.isComplete) ? 'completed' : 'cancelled';\n  const opp = opps.find(o => field(o, cfg.oppFieldJobberJobId) === j.id);\n  if (!opp) {\n    const reqId = j.request?.id ?? j.quote?.request?.id;\n    const fromLead = reqId ? opps.find(o => field(o, cfg.oppFieldJobberRequestId) === reqId) : null;\n    issues.push(fromLead\n      ? `Job not linked: ${label} came from a lead, but that lead's opportunity never got the job (it shows ${describe(fromLead)}). The job created event was missed or failed.`\n      : `Job missing in HighLevel: ${label} has no opportunity. The job created event was missed or failed, or the HighLevel contact was deleted.`);\n    continue;\n  }\n  const ok = expected === 'booked' ? opp.status === 'open' && opp.pipelineStageId === cfg.stageBooked\n    : expected === 'completed' ? opp.status === 'won' && opp.pipelineStageId === cfg.stageCompleted && Math.round(opp.monetaryValue * 100) === Math.round(j.total * 100)\n    : opp.status === 'lost';\n  if (!ok) issues.push(`Out of step: ${label} is ${expected} in Jobber, but HighLevel shows ${describe(opp)}.`);\n}\n\n// 3. Every quote sent or approved in Jobber for a synced lead's request should have moved that lead's opportunity\n//    to at least Quote Sent or Quote Approved. The status sync only moves open opportunities forward, so Won, Lost\n//    or later stages are fine. Quotes with no request, or whose request has no opportunity, are ignored by the sync too.\nconst quotes = new Map([...(jd.sentQuotes?.nodes ?? []), ...(jd.updatedQuotes?.nodes ?? [])].map(q => [q.id, q]));\nlet quotesChecked = 0;\nfor (const q of quotes.values()) {\n  const approvedAt = q.lastTransitioned?.approvedAt;\n  const approved = ['approved', 'converted'].includes(q.quoteStatus) && inWindow(approvedAt);\n  const sent = !approved && ['awaiting_response', 'changes_requested', 'approved', 'converted'].includes(q.quoteStatus) && inWindow(q.sentAt);\n  if (!approved && !sent) continue;\n  const opp = q.request?.id ? opps.find(o => field(o, cfg.oppFieldJobberRequestId) === q.request.id) : null;\n  if (!opp) continue;\n  quotesChecked++;\n  const need = approved ? cfg.stageQuoteApproved : cfg.stageQuoteSent;\n  if (opp.status === 'open' && rank(opp.pipelineStageId) < rank(need)) {\n    issues.push(`Quote not synced: Quote #${q.quoteNumber} for ${q.client?.name ?? 'unknown client'} (${money(q.amounts?.total)}) was ${approved ? 'approved' : 'sent'} in Jobber ${when(approved ? approvedAt : q.sentAt)}, but the lead's opportunity shows ${describe(opp)}. The quote event was missed or failed.`);\n  }\n}\n\n// 4. Limits and quiet days.\nif (subs.length >= 100) warnings.push('HighLevel returned 100 form submissions, the most it sends at once. Some leads may not have been checked.');\nif (opps.length < Number(oppsRes.total ?? opps.length)) warnings.push(`HighLevel has ${oppsRes.total} opportunities in the pipeline and this check read ${opps.length}. Older ones were not compared.`);\nif (jd.created?.pageInfo?.hasNextPage || jd.completed?.pageInfo?.hasNextPage) warnings.push('Jobber had more than 50 recent jobs. Some were not checked.');\nif (jd.sentQuotes?.pageInfo?.hasNextPage || jd.updatedQuotes?.pageInfo?.hasNextPage) warnings.push('Jobber had more than 50 recent quotes. Some were not checked.');\nif (!leads.length && cfg.alertOnQuietDay) issues.push(`No form leads in the last ${cfg.lookbackHours} hours. Check that the form and the ads are running.`);\n\nconst report = [\n  `Checked ${leads.length} form lead(s), ${jobsChecked} Jobber job(s) and ${quotesChecked} Jobber quote(s) from ${when(start)} to ${when(end)}.`,\n  '',\n  issues.length ? `${issues.length} problem(s):` : 'No problems found.',\n  ...issues.map((t, i) => `${i + 1}. ${t}`),\n  ...(warnings.length ? ['', 'Check limits:', ...warnings.map(t => `- ${t}`)] : []),\n].join('\\n');\n\nreturn [{ json: { needsEmail: issues.length > 0 || warnings.length > 0, issueCount: issues.length, issues, warnings, leadsChecked: leads.length, jobsChecked, quotesChecked, report } }];"
+      }
+    },
+    {
+      "id": "99397afc-5cfe-5576-a2db-4c22e3202f7d",
+      "name": "Anything to Report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "776ef7cb-ee39-5bc1-9e01-03e923141e18",
+              "leftValue": "={{ $json.needsEmail }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d0d49dc6-0e37-5e70-94e9-0dcfd50a9369",
+      "name": "Email Sync Report",
+      "disabled": false,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1568,
+        200
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "you@example.com",
+        "subject": "={{ '[Sync check] ' + ($json.issueCount ? $json.issueCount + ' problem(s) found' : 'check limits reached') }}",
+        "emailType": "text",
+        "message": "={{ $json.report }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail (alerts)",
+          "id": "YOUR-GMAIL-ALERTS-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "8ca5b5d9-1fc8-50c1-97fd-5d7f87875f0e",
+      "name": "All Records Match",
+      "notes": "Nothing to report, so no email. The run's output still shows what was checked.",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        400
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Twice a Day (7am, 3pm)": {
+      "main": [
+        [
+          {
+            "node": "Check Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Config": {
+      "main": [
+        [
+          {
+            "node": "Get Form Submissions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Form Submissions": {
+      "main": [
+        [
+          {
+            "node": "Get Pipeline Opportunities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pipeline Opportunities": {
+      "main": [
+        [
+          {
+            "node": "Get Recent Jobber Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recent Jobber Jobs": {
+      "main": [
+        [
+          {
+            "node": "Compare Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Records": {
+      "main": [
+        [
+          {
+            "node": "Anything to Report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to Report?": {
+      "main": [
+        [
+          {
+            "node": "Email Sync Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "All Records Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "YOUR-SYNC-ERROR-ALERT-WORKFLOW-ID",
+    "timezone": "America/Los_Angeles",
+    "executionOrder": "v1"
+  }
+}

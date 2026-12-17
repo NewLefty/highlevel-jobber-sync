@@ -1,0 +1,1338 @@
+{
+  "name": "Water Treatment Demo: HighLevel Lead to Jobber",
+  "nodes": [
+    {
+      "id": "d7721c57-171a-5ca7-ac1f-bc33ef4a64f3",
+      "name": "HighLevel Lead Webhook",
+      "notes": "Header Auth (2026-11-17): calls without the right X-Sync-Secret header get a 403 from n8n and never start a run. The secret lives only in the n8n credential and in the HighLevel webhook action's Headers.",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1244
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ghl-lead-to-jobber",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead webhook secret",
+          "id": "YOUR-LEAD-WEBHOOK-SECRET-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "f0d7f0c7-2704-52eb-9e85-9fdb1012e42e",
+      "name": "Sync Config",
+      "notes": "Non-secret IDs for the HighLevel test sub-account. oppFields maps each URL parameter to its opportunity custom field ID (HighLevel ignores writes by field key, tested 2026-11-14).",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        1244
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "36da0545-2491-5df1-bd3c-cb3a22f4952f",
+              "name": "locationId",
+              "value": "YOUR-HIGHLEVEL-LOCATION-ID",
+              "type": "string"
+            },
+            {
+              "id": "be0430ba-a320-5b09-b8c4-42d5f5a143ad",
+              "name": "pipelineId",
+              "value": "YOUR-PIPELINE-ID",
+              "type": "string"
+            },
+            {
+              "id": "461f8658-151e-5429-83a6-908f21017a22",
+              "name": "stageNewLead",
+              "value": "YOUR-STAGE-ID-NEW-LEAD",
+              "type": "string"
+            },
+            {
+              "id": "d5804f51-997e-5ecc-9bfb-06629f9fd793",
+              "name": "stageSentToJobber",
+              "value": "YOUR-STAGE-ID-SENT-TO-JOBBER",
+              "type": "string"
+            },
+            {
+              "id": "dafcc92b-dea3-5c55-af3d-5ab759f8d0f5",
+              "name": "fieldJobberClientId",
+              "value": "YOUR-CONTACT-FIELD-ID-JOBBER-CLIENT-ID",
+              "type": "string"
+            },
+            {
+              "id": "bba5af0b-4ddb-53a1-b2a5-0dc0359c8b4a",
+              "name": "oppFieldJobberRequestId",
+              "value": "YOUR-OPP-FIELD-ID-JOBBER-REQUEST-ID",
+              "type": "string"
+            },
+            {
+              "id": "58bbc0c0-b875-5777-86da-0158a346b273",
+              "name": "oppFields",
+              "value": "={{ { gclid: 'YOUR-OPP-FIELD-ID-GCLID', gbraid: 'YOUR-OPP-FIELD-ID-GBRAID', wbraid: 'YOUR-OPP-FIELD-ID-WBRAID', fbclid: 'YOUR-OPP-FIELD-ID-FBCLID', utm_source: 'YOUR-OPP-FIELD-ID-UTM-SOURCE', utm_medium: 'YOUR-OPP-FIELD-ID-UTM-MEDIUM', utm_campaign: 'YOUR-OPP-FIELD-ID-UTM-CAMPAIGN', utm_term: 'YOUR-OPP-FIELD-ID-UTM-TERM', utm_content: 'YOUR-OPP-FIELD-ID-UTM-CONTENT', landing_page_url: 'YOUR-OPP-FIELD-ID-LANDING-PAGE-URL' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "186f60c1-8085-5ffa-949d-18fc523f035a",
+      "name": "From HighLevel Form?",
+      "notes": "Loop guard: only calls tagged sync_source=ghl_form by the HighLevel workflow are processed.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        1244
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "444f3d47-dbe1-5e78-af55-5c1c7752027a",
+              "leftValue": "={{ $('HighLevel Lead Webhook').item.json.body.customData?.sync_source ?? '' }}",
+              "rightValue": "ghl_form",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "2292316d-e6a9-50e6-b3dc-383daa18785d",
+              "leftValue": "={{ $('HighLevel Lead Webhook').item.json.body.contact_id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bba5af0b-4ddb-53a1-b2a5-0dc0359c8b4a",
+      "name": "Get HighLevel Contact",
+      "notes": "Why HTTP: n8n's HighLevel node doesn't support Private Integration tokens. Reads the stored Jobber Client ID, if any.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1616,
+        1244
+      ],
+      "parameters": {
+        "url": "={{ 'https://services.leadconnectorhq.com/contacts/' + $('HighLevel Lead Webhook').item.json.body.contact_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "58bbc0c0-b875-5777-86da-0158a346b273",
+      "name": "Already Linked to Jobber?",
+      "notes": "Idempotency: a contact that already carries a Jobber Client ID reuses it, so a second form fill never creates a second Jobber client.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1840,
+        1244
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "06a9d949-bbda-55e3-b5c4-05732cd944c0",
+              "leftValue": "={{ ($json.contact?.customFields ?? []).find(f => f.id === $('Sync Config').item.json.fieldJobberClientId)?.value ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7dd7af62-8449-512c-9a06-d87d24398e95",
+      "name": "Use Stored Jobber Client",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2064,
+        1244
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "070e3792-c4f6-5f10-b0ad-953f416ddd6e",
+              "name": "jobberClientId",
+              "value": "={{ ($json.contact?.customFields ?? []).find(f => f.id === $('Sync Config').item.json.fieldJobberClientId)?.value }}",
+              "type": "string"
+            },
+            {
+              "id": "d22537c8-0d85-55c0-bac9-44dc7d15718a",
+              "name": "matchedBy",
+              "value": "stored_id",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "308550c3-9010-5e24-875a-ee008b0b4486",
+      "name": "Search Jobber Clients by Email",
+      "notes": "Why HTTP: n8n has no Jobber node. Natural-key match on email before creating anything.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1840,
+        1444
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query FindByEmail($term: String) { clients(searchTerm: $term, searchFields: [EMAILS], first: 5) { nodes { id emails { address } } } }', variables: { term: $('HighLevel Lead Webhook').item.json.body.email ?? '' } }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "dff08ca3-ff0b-5ede-bc0d-0ed502fb0a68",
+      "name": "Email Match?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2064,
+        1444
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e360fefa-bbaf-5e47-ab81-ca807e58fbf1",
+              "leftValue": "={{ !!$('HighLevel Lead Webhook').item.json.body.email && ($json.data?.clients?.nodes ?? []).some(c => (c.emails ?? []).some(e => (e.address ?? '').toLowerCase() === $('HighLevel Lead Webhook').item.json.body.email.toLowerCase())) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "28fc1261-03e8-55c3-aa8a-b9ac0c10c7f0",
+      "name": "Use Email Match",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2288,
+        1444
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "df75bb10-8930-5d71-a11e-a829ed8ab88b",
+              "name": "jobberClientId",
+              "value": "={{ $json.data.clients.nodes.find(c => (c.emails ?? []).some(e => (e.address ?? '').toLowerCase() === $('HighLevel Lead Webhook').item.json.body.email.toLowerCase())).id }}",
+              "type": "string"
+            },
+            {
+              "id": "9c53f552-4b1a-585b-a9e4-7eaabf3a2570",
+              "name": "matchedBy",
+              "value": "email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "355708f4-a7f2-5a37-8467-d90799e329c3",
+      "name": "Search Jobber Clients by Phone",
+      "notes": "Why HTTP: see above. Second natural key: last 10 digits of the phone.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2064,
+        1644
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query FindByPhone($term: String) { clients(searchTerm: $term, searchFields: [PHONES], first: 5) { nodes { id phones { number } } } }', variables: { term: ($('HighLevel Lead Webhook').item.json.body.phone ?? '').replace(/\\D/g, '').slice(-10) } }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "5be64a16-c054-5a91-a203-a63feaafbbdf",
+      "name": "Phone Match?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2288,
+        1644
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e15bedf5-a7ea-5402-a579-97b6e98f7959",
+              "leftValue": "={{ ($('HighLevel Lead Webhook').item.json.body.phone ?? '').replace(/\\D/g, '').length >= 10 && ($json.data?.clients?.nodes ?? []).some(c => (c.phones ?? []).some(p => (p.number ?? '').replace(/\\D/g, '').slice(-10) === ($('HighLevel Lead Webhook').item.json.body.phone ?? '').replace(/\\D/g, '').slice(-10))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "de80e0f3-73f2-5604-8421-7ecd68ff347b",
+      "name": "Use Phone Match",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2512,
+        1644
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6930a833-20f7-50dd-94e7-79487363d6db",
+              "name": "jobberClientId",
+              "value": "={{ $json.data.clients.nodes.find(c => (c.phones ?? []).some(p => (p.number ?? '').replace(/\\D/g, '').slice(-10) === ($('HighLevel Lead Webhook').item.json.body.phone ?? '').replace(/\\D/g, '').slice(-10))).id }}",
+              "type": "string"
+            },
+            {
+              "id": "1b6ea108-d7b8-5ceb-b374-0d5b7e195554",
+              "name": "matchedBy",
+              "value": "phone",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9c5abf6b-794f-5cc8-9aa2-4398863673c8",
+      "name": "Create Jobber Client",
+      "notes": "Why HTTP: see above. Only reached when no Jobber client matches by stored ID, email or phone. No automatic retry (2026-11-17): if Jobber created the client but the reply timed out, a retry would create a second one. A failure stops the run and sends the alert instead.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": false,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        2288,
+        2104
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation CreateClient($input: ClientCreateInput!) { clientCreate(input: $input) { client { id } userErrors { message path } } }', variables: { input: { firstName: $('HighLevel Lead Webhook').item.json.body.first_name ?? '', lastName: $('HighLevel Lead Webhook').item.json.body.last_name ?? '', emails: $('HighLevel Lead Webhook').item.json.body.email ? [ { address: $('HighLevel Lead Webhook').item.json.body.email, primary: true } ] : [], phones: $('HighLevel Lead Webhook').item.json.body.phone ? [ { number: $('HighLevel Lead Webhook').item.json.body.phone, primary: true } ] : [] } } }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "caf0c9d1-0df0-5f0f-8e07-f0ea6c5e8a60",
+      "name": "Client Created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2512,
+        2104
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5243d96a-b9ae-565d-9729-209a8f138d33",
+              "leftValue": "={{ $json.data?.clientCreate?.client?.id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "65217fe8-6353-56b7-8282-58e57c903557",
+      "name": "Use New Client",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2736,
+        2104
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ec08c4e-c3ff-58f2-8a24-d6ab338d03a5",
+              "name": "jobberClientId",
+              "value": "={{ $json.data.clientCreate.client.id }}",
+              "type": "string"
+            },
+            {
+              "id": "53b75533-c135-55c0-8d29-b2770ed1c12e",
+              "name": "matchedBy",
+              "value": "created",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "53b859f9-e53c-530b-a84e-aa86d6e67e4c",
+      "name": "Client Create Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2512,
+        2304
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Jobber clientCreate failed for HighLevel contact ' + $('HighLevel Lead Webhook').item.json.body.contact_id + ': ' + JSON.stringify($json.errors ?? $json.data?.clientCreate?.userErrors ?? $json) }}"
+      }
+    },
+    {
+      "id": "1b236591-a490-53e8-8a10-1852bad75504",
+      "name": "Resolved Jobber Client",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2836,
+        1244
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "93268b0b-2254-5222-9e72-5d9668ae2925",
+      "name": "Create Jobber Request",
+      "notes": "Why HTTP: see above. A request only needs the client, so the dealer's office turns it into a job in Jobber. The title carries the lead's water source and main problem from the form (2026-11-18), for example 'Free water test: Well, Iron or rust stains'. No automatic retry (2026-11-17): a retry after a timed-out reply could create a second request. A failure stops the run and sends the alert instead.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": false,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3060,
+        1244
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation CreateRequest($input: RequestCreateInput!) { requestCreate(input: $input) { request { id } userErrors { message path } } }', variables: { input: { clientId: $('Resolved Jobber Client').item.json.jobberClientId, title: ['Free water test', [$('HighLevel Lead Webhook').item.json.body.customData?.water_source, $('HighLevel Lead Webhook').item.json.body.customData?.water_problem].filter(v => v && v !== 'Not sure').join(', ')].filter(Boolean).join(': ') + ' (from HighLevel form)' } } }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "3ba8bae4-87e0-57aa-aa14-ca3b52d6c394",
+      "name": "Request Created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3284,
+        1244
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0ba29baf-4b8f-5b92-8006-da25366b6ad9",
+              "leftValue": "={{ $json.data?.requestCreate?.request?.id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "88d3af41-a203-5c3a-88f5-72b54dc445eb",
+      "name": "Request Create Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3284,
+        1444
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Jobber requestCreate failed for client ' + $('Resolved Jobber Client').item.json.jobberClientId + ': ' + JSON.stringify($json.errors ?? $json.data?.requestCreate?.userErrors ?? $json) }}"
+      }
+    },
+    {
+      "id": "b51bb8f2-ca7d-573e-9aa2-6daea2c3f469",
+      "name": "Save Jobber Client ID to HighLevel",
+      "notes": "Why HTTP: see above. ID mapping: writes the Jobber client ID onto the HighLevel contact. Request and job IDs now live on each opportunity, not the contact.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3828,
+        1244
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://services.leadconnectorhq.com/contacts/' + $('HighLevel Lead Webhook').item.json.body.contact_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customFields: [ { id: $('Sync Config').item.json.fieldJobberClientId, field_value: $('Resolved Jobber Client').item.json.jobberClientId } ] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "f2b440d4-e436-5186-9377-fa4d8984f035",
+      "name": "Move Opportunity to Sent to Jobber",
+      "notes": "Why HTTP: see above. Updates the opportunity n8n created at the start of this run: stores the Jobber Request ID on it and moves it to Sent to Jobber.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        4052,
+        1244
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://services.leadconnectorhq.com/opportunities/' + $('Create Lead Opportunity').item.json.opportunity.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ pipelineId: $('Sync Config').item.json.pipelineId, pipelineStageId: $('Sync Config').item.json.stageSentToJobber, customFields: [ { id: $('Sync Config').item.json.oppFieldJobberRequestId, field_value: $('Create Jobber Request').item.json.data.requestCreate.request.id } ] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "20b60d4a-d50f-5440-836d-9a218dd99d26",
+      "name": "Create Lead Opportunity",
+      "notes": "Why HTTP: n8n's HighLevel node doesn't support Private Integration tokens. One opportunity per piece of work: n8n creates it in New Lead and copies the ad attribution from the form onto it, so a later click by the same person can't overwrite this lead's attribution. No automatic retry (2026-11-17): HighLevel allows more than one opportunity per contact here, so a retry after a timed-out reply would create a duplicate.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": false,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        992,
+        1244
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/opportunities/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Sync Config').item.json.locationId, pipelineId: $('Sync Config').item.json.pipelineId, pipelineStageId: $('Sync Config').item.json.stageNewLead, status: 'open', contactId: $('HighLevel Lead Webhook').item.json.body.contact_id, name: [$('HighLevel Lead Webhook').item.json.body.first_name, $('HighLevel Lead Webhook').item.json.body.last_name].filter(Boolean).join(' ') + ', free water test request', monetaryValue: 0, customFields: Object.entries($('Sync Config').item.json.oppFields).map(([param, id]) => ({ id: id, field_value: String($('HighLevel Lead Webhook').item.json.body.customData?.[param] ?? '').trim() })).filter(f => f.field_value) }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "f5b64525-ead5-5d92-b4ce-1b8ed6752b68",
+      "name": "Opportunity Created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1216,
+        1244
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "68553372-e9aa-5fd3-9c3b-71303c97394f",
+              "leftValue": "={{ $json.opportunity?.id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3835ff47-a120-5a3d-ac5e-55054ebd652c",
+      "name": "Opportunity Create Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        1444
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'HighLevel opportunity create failed for contact ' + $('HighLevel Lead Webhook').item.json.body.contact_id + ': ' + JSON.stringify($json) }}"
+      }
+    },
+    {
+      "id": "14a8a112-3ef4-5351-bc41-248983bba9e8",
+      "name": "Add Lead Source Note",
+      "notes": "Why HTTP: n8n has no Jobber node. Jobber requests can't hold custom fields (checked in the live schema 2026-11-14), so the lead source goes on a pinned note the office sees on the request. Organic leads read 'direct / none'. Since 2026-11-18 a second line lists the water test answers (water source, main problem, household size), or 'none given'.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        3508,
+        1244
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation AddLeadSource($requestId: EncodedId!, $input: RequestCreateNoteInput!) { requestCreateNote(requestId: $requestId, input: $input) { requestNote { id } userErrors { message path } } }', variables: { requestId: $('Create Jobber Request').item.json.data.requestCreate.request.id, input: { pinned: true, message: 'Lead source: ' + [ $('HighLevel Lead Webhook').item.json.body.customData?.utm_source || 'direct', $('HighLevel Lead Webhook').item.json.body.customData?.utm_medium || 'none', $('HighLevel Lead Webhook').item.json.body.customData?.utm_campaign ].filter(Boolean).join(' / ') + (['gclid', 'gbraid', 'wbraid', 'fbclid'].filter(k => $('HighLevel Lead Webhook').item.json.body.customData?.[k]).length ? ' (' + ['gclid', 'gbraid', 'wbraid', 'fbclid'].filter(k => $('HighLevel Lead Webhook').item.json.body.customData?.[k]).join(', ') + ' captured)' : '') + '. Simulated test click, added by the HighLevel sync.' + '\\nWater test answers: ' + ([['Water source', $('HighLevel Lead Webhook').item.json.body.customData?.water_source], ['Main problem', $('HighLevel Lead Webhook').item.json.body.customData?.water_problem], ['Household', $('HighLevel Lead Webhook').item.json.body.customData?.household_size]].filter(p => p[1]).map(p => p[0] + ': ' + p[1]).join('. ') || 'none given') + '.' } } }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "461f8658-151e-5429-83a6-908f21017a22",
+      "name": "Reject Untagged Call",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        448,
+        1444
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Lead webhook call rejected: it was missing the sync_source=ghl_form tag or a contact ID (contact ' + ($('HighLevel Lead Webhook').item.json.body?.contact_id || 'none') + ', sent by ' + ($('HighLevel Lead Webhook').item.json.body?.workflow?.name || 'unknown sender') + '). Nothing was written. A single alert is likely a stray call; if every new lead triggers this, the HighLevel workflow \"Lead to Jobber (n8n sync)\" has lost its sync_source custom data.' }}"
+      }
+    },
+    {
+      "id": "de7c1b57-2027-593e-a81b-10601bfd2c9c",
+      "name": "Drop Repeat Calls (10 min)",
+      "notes": "Duplicate key: contact ID plus the 10-minute window the call arrived in. HighLevel sends no form submission ID, and a repeat form fill carries the same body as the first, so a time window is the only stable key. Drops HighLevel resends and double submits. Edge: two calls that straddle a window boundary both pass.",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        672,
+        1244
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $('HighLevel Lead Webhook').item.json.body.contact_id + '|' + Math.floor($now.toMillis() / 600000) }}",
+        "options": {
+          "historySize": 10000
+        }
+      }
+    },
+    {
+      "id": "9f15ebc6-07ec-502b-8dfa-877a35cc03a0",
+      "name": "Note 1 - Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1024
+      ],
+      "parameters": {
+        "width": 932,
+        "height": 600,
+        "color": 2,
+        "content": "## 1 · Intake\nHighLevel's workflow posts every form fill here with an X-Sync-Secret header; calls without it get a 403 and never start a run. Calls without the sync_source=ghl_form tag stop at Reject Untagged Call and send the alert. A second call for the same contact within 10 minutes is dropped."
+      }
+    },
+    {
+      "id": "9ad265c5-e017-550b-9737-bbce3af8979d",
+      "name": "Note 2 - Opportunity",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        912,
+        1024
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 600,
+        "color": 5,
+        "content": "## 2 · One opportunity for this lead\nCreates the lead's own opportunity in New Lead and copies the simulated click IDs and UTMs onto it, so a later click can't overwrite them. No automatic retry: a retry after a timed-out reply could create a duplicate."
+      }
+    },
+    {
+      "id": "8824ef22-c827-5d97-b734-8d6176c2cc11",
+      "name": "Note 3 - Match client",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        1024
+      ],
+      "parameters": {
+        "width": 1156,
+        "height": 800,
+        "color": 6,
+        "content": "## 3 · Match the Jobber client\nReuses the Jobber Client ID stored on the contact. Otherwise searches Jobber by email, then by the last 10 digits of the phone."
+      }
+    },
+    {
+      "id": "c7ffebe0-c92f-5d16-80ba-b8b77d4dd3d5",
+      "name": "Note 4 - Create client",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        1884
+      ],
+      "parameters": {
+        "width": 708,
+        "height": 600,
+        "color": 5,
+        "content": "## 4 · Create the Jobber client\nOnly reached when no Jobber client matched by stored ID, email or phone. No automatic retry; a failure stops and alerts."
+      }
+    },
+    {
+      "id": "ab5e93ad-477f-5c5b-bb1d-1eb174614184",
+      "name": "Note 5 - Request",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2756,
+        1024
+      ],
+      "parameters": {
+        "width": 932,
+        "height": 600,
+        "color": 5,
+        "content": "## 5 · Jobber request and lead source\nCreates the request (no automatic retry), then pins a note like \"Lead source: google / cpc / water-test-spring (gclid captured)\" so the office sees where the lead came from."
+      }
+    },
+    {
+      "id": "4902f7cc-10a9-5b40-b786-4f1639145968",
+      "name": "Note 6 - Write back",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3748,
+        1024
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 400,
+        "color": 5,
+        "content": "## 6 · Write back to HighLevel\nSaves the Jobber Client ID on the contact, the Jobber Request ID on the opportunity, and moves it to Sent to Jobber."
+      }
+    },
+    {
+      "id": "cb8d30f8-8144-5dff-8682-3d3da5ef9254",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        0
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 960,
+        "color": 1,
+        "content": "# HighLevel Lead to Jobber (test build)\nWhen a lead fills in the HighLevel form \"Free Water Test Request\", this workflow gives the lead its own HighLevel opportunity, finds or creates the matching Jobber client, and opens a Jobber request the office turns into a job. It starts when the HighLevel workflow \"Lead to Jobber (n8n sync)\" posts the form fill to this webhook.\n**Limits:** test accounts and simulated ad clicks only. It only creates records; it never updates an existing opportunity or request.\n\n### How it works\n1. **Intake:** calls without the X-Sync-Secret header are refused by n8n (403) before a run starts. Only calls tagged sync_source=ghl_form by the HighLevel workflow are processed. A second call for the same contact within the same 10-minute window is dropped as a duplicate.\n2. **Opportunity:** creates a new opportunity in New Lead and copies the click IDs and UTMs from the form onto it.\n3. **Match client:** reuses the stored Jobber Client ID, else matches by email, then phone.\n4. **Create client:** only when nothing matched.\n5. **Request:** creates the Jobber request, titled with the lead's water source and main problem, and pins a note with the lead source and the water test answers.\n6. **Write back:** saves the Jobber Client ID on the contact, the Request ID on the opportunity, and moves it to Sent to Jobber.\n\n### Systems and access\n- **HighLevel API:** `HighLevel private integration token`, a Private Integration token.\n- **Jobber GraphQL API:** `Jobber | Test Account`, OAuth2.\n- **Lead webhook secret:** `Lead webhook secret`, Header Auth on the webhook; the same value is in the HighLevel action's Headers as X-Sync-Secret.\n- **Alerts:** the workflow \"Water Treatment Demo: Sync Error Alert\" emails the owner.\n\n### If it fails\nAny failed step, including the four stop nodes, runs \"Water Treatment Demo: Sync Error Alert\", which emails the owner. Reads and updates retry 3 times, 5 seconds apart. The three create steps (opportunity, Jobber client, Jobber request) don't retry, because a retry after a timed-out reply could create a duplicate; they stop and alert instead. Most likely break: the HighLevel workflow loses its sync_source tag, so every lead stops at Reject Untagged Call. **Not safe to re-run** a form fill that got past step 2: it creates a second opportunity and a second Jobber request. The client is not duplicated.\n\n### Changes\n- 2026-11-18: Jobber request title and pinned note now carry the form's water test answers (water source, main problem, household size).\n- 2026-11-17: canvas regrouped so the new duplicate step sits in Intake.\n- 2026-11-17: lead webhook now requires the X-Sync-Secret header (Header Auth).\n- 2026-11-17: create steps no longer retry; repeat calls for the same contact within 10 minutes are dropped.\n- 2026-11-15: canvas regrouped; overview expanded with access, failure and change sections; Handoff note added."
+      }
+    },
+    {
+      "id": "dddf49ce-d4ed-5d31-8569-a3b936a6f27e",
+      "name": "Handoff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        0
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 960,
+        "color": 1,
+        "content": "# Handoff\n### Data map\n**Form fill → HighLevel opportunity**\n- contact_id → Contact\n- first_name + last_name → Name (\"<name>, free water test request\")\n- gclid, gbraid, wbraid, fbclid, utm_source, utm_medium, utm_campaign, utm_term, utm_content, landing_page_url → opportunity custom fields of the same names\n\n**Form fill → Jobber**\n- first_name, last_name → Client first and last name\n- email → Client primary email (match key 2, not case-sensitive)\n- phone → Client primary phone (match key 3, last 10 digits)\n- utm_source / utm_medium / utm_campaign and which click IDs were present → pinned note on the request\n- water_source, water_problem → request title (\"Not sure\" is left out); all three water answers → second line of the pinned note\n\n**Jobber → HighLevel**\n- Jobber client ID → contact field Jobber Client ID (match key 1)\n- Jobber request ID → opportunity field Jobber Request ID\n\nDuplicate guard: contact ID plus a 10-minute window (HighLevel sends no submission ID). To test a repeat lead, wait 10 minutes or use another contact.\n\n### How to test\nSubmit the \"Free Water Test Request\" form in the demo HighLevel sub-account. To test by hand instead, POST with the X-Sync-Secret header (value in the n8n credential) to this workflow's production webhook (path `ghl-lead-to-jobber`) with a real contact ID from the demo sub-account:\n`{\"contact_id\":\"<demo contact ID>\",\"first_name\":\"Test\",\"last_name\":\"Lead\",\"email\":\"test.lead@example.com\",\"phone\":\"(555) 010-2030\",\"customData\":{\"sync_source\":\"ghl_form\",\"utm_source\":\"google\",\"utm_medium\":\"cpc\",\"utm_campaign\":\"water-test-spring\",\"gclid\":\"test-gclid-123\",\"water_source\":\"Well\",\"water_problem\":\"Iron or rust stains\",\"household_size\":\"3 to 4 people\"}}`\n\n**Good result:** the opportunity lands in Sent to Jobber with its Jobber Request ID filled; Jobber has the client and a request titled \"Free water test: Well, Iron or rust stains (from HighLevel form)\" with a pinned note starting \"Lead source: google / cpc / water-test-spring (gclid captured)\"; the contact's Jobber Client ID is set; no alert email."
+      }
+    }
+  ],
+  "connections": {
+    "HighLevel Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Sync Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Config": {
+      "main": [
+        [
+          {
+            "node": "From HighLevel Form?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From HighLevel Form?": {
+      "main": [
+        [
+          {
+            "node": "Drop Repeat Calls (10 min)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Untagged Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HighLevel Contact": {
+      "main": [
+        [
+          {
+            "node": "Already Linked to Jobber?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Linked to Jobber?": {
+      "main": [
+        [
+          {
+            "node": "Use Stored Jobber Client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search Jobber Clients by Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Stored Jobber Client": {
+      "main": [
+        [
+          {
+            "node": "Resolved Jobber Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Jobber Clients by Email": {
+      "main": [
+        [
+          {
+            "node": "Email Match?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Match?": {
+      "main": [
+        [
+          {
+            "node": "Use Email Match",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search Jobber Clients by Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Email Match": {
+      "main": [
+        [
+          {
+            "node": "Resolved Jobber Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Jobber Clients by Phone": {
+      "main": [
+        [
+          {
+            "node": "Phone Match?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Match?": {
+      "main": [
+        [
+          {
+            "node": "Use Phone Match",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Jobber Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Phone Match": {
+      "main": [
+        [
+          {
+            "node": "Resolved Jobber Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jobber Client": {
+      "main": [
+        [
+          {
+            "node": "Client Created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client Created?": {
+      "main": [
+        [
+          {
+            "node": "Use New Client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Client Create Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use New Client": {
+      "main": [
+        [
+          {
+            "node": "Resolved Jobber Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolved Jobber Client": {
+      "main": [
+        [
+          {
+            "node": "Create Jobber Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jobber Request": {
+      "main": [
+        [
+          {
+            "node": "Request Created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Created?": {
+      "main": [
+        [
+          {
+            "node": "Add Lead Source Note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Request Create Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Lead Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Opportunity Created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opportunity Created?": {
+      "main": [
+        [
+          {
+            "node": "Get HighLevel Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Opportunity Create Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Lead Source Note": {
+      "main": [
+        [
+          {
+            "node": "Save Jobber Client ID to HighLevel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Jobber Client ID to HighLevel": {
+      "main": [
+        [
+          {
+            "node": "Move Opportunity to Sent to Jobber",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop Repeat Calls (10 min)": {
+      "main": [
+        [
+          {
+            "node": "Create Lead Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionOrder": "v1",
+    "errorWorkflow": "YOUR-SYNC-ERROR-ALERT-WORKFLOW-ID",
+    "timezone": "America/Los_Angeles",
+    "binaryMode": "separate"
+  }
+}

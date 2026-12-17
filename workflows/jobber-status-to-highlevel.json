@@ -1,0 +1,2307 @@
+{
+  "name": "Water Treatment Demo: Jobber Status to HighLevel",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jobber-events",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "03466679-7388-5dfe-ae6b-7989e7fba625",
+      "name": "Jobber Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "dataPropertyName": "computedSignature",
+        "encoding": "base64"
+      },
+      "id": "74189400-bf39-5d5b-858f-d1ff095363a5",
+      "name": "Compute Signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        224,
+        1200
+      ],
+      "credentials": {
+        "crypto": {
+          "name": "Jobber webhook secret",
+          "id": "YOUR-JOBBER-WEBHOOK-SECRET-CREDENTIAL-ID"
+        }
+      },
+      "notes": "HMAC-SHA256 of the raw request body, keyed with the Jobber app client secret (stored in the Crypto credential). Base64, to match the X-Jobber-Hmac-SHA256 header."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "83b584ff-0502-5a9c-8ca3-6394f45265ec",
+              "leftValue": "={{ $json.computedSignature }}",
+              "rightValue": "={{ $('Jobber Webhook').item.json.headers['x-jobber-hmac-sha256'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f1cb3e4c-39ee-5cb7-9bee-1fbc99a10f6e",
+      "name": "Signature Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a68b9770-c98a-59e8-917f-37e6a1c5c44f",
+              "name": "locationId",
+              "value": "YOUR-HIGHLEVEL-LOCATION-ID",
+              "type": "string"
+            },
+            {
+              "id": "26cf2629-f3c4-547a-a736-024c76abcb8e",
+              "name": "pipelineId",
+              "value": "YOUR-PIPELINE-ID",
+              "type": "string"
+            },
+            {
+              "id": "41fd1d1f-7fb3-5e98-98d2-3eb61ccaa5e0",
+              "name": "stageBooked",
+              "value": "YOUR-STAGE-ID-BOOKED",
+              "type": "string"
+            },
+            {
+              "id": "14d72bf2-a088-59cb-9df3-7342abb6ccd3",
+              "name": "stageCompleted",
+              "value": "YOUR-STAGE-ID-COMPLETED",
+              "type": "string"
+            },
+            {
+              "id": "28c11cf9-7baf-557a-859c-ad1cfbee37ab",
+              "name": "fieldJobberClientId",
+              "value": "YOUR-CONTACT-FIELD-ID-JOBBER-CLIENT-ID",
+              "type": "string"
+            },
+            {
+              "id": "0ae5e16c-dc9a-54bf-891f-08d837476d5f",
+              "name": "oppFieldJobberJobId",
+              "value": "YOUR-OPP-FIELD-ID-JOBBER-JOB-ID",
+              "type": "string"
+            },
+            {
+              "id": "1b91959e-6d27-5f18-bd66-1e207597bbc2",
+              "name": "oppFieldJobberRequestId",
+              "value": "YOUR-OPP-FIELD-ID-JOBBER-REQUEST-ID",
+              "type": "string"
+            },
+            {
+              "id": "012fff2b-a663-5ca2-be86-91b58f3a627a",
+              "name": "oppFields",
+              "value": "={{ { gclid: 'YOUR-OPP-FIELD-ID-GCLID', gbraid: 'YOUR-OPP-FIELD-ID-GBRAID', wbraid: 'YOUR-OPP-FIELD-ID-WBRAID', fbclid: 'YOUR-OPP-FIELD-ID-FBCLID', utm_source: 'YOUR-OPP-FIELD-ID-UTM-SOURCE', utm_medium: 'YOUR-OPP-FIELD-ID-UTM-MEDIUM', utm_campaign: 'YOUR-OPP-FIELD-ID-UTM-CAMPAIGN', utm_term: 'YOUR-OPP-FIELD-ID-UTM-TERM', utm_content: 'YOUR-OPP-FIELD-ID-UTM-CONTENT' } }}",
+              "type": "object"
+            },
+            {
+              "id": "482bfb4c-4c36-5edb-9f2b-71836cad7da6",
+              "name": "zeroValueWhenLost",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "085b6644-a27e-538d-b3f7-698949ce8f03",
+              "name": "stageQuoteSent",
+              "value": "YOUR-STAGE-ID-QUOTE-SENT",
+              "type": "string"
+            },
+            {
+              "id": "1884747a-0bb3-5d15-be18-4f78686cc4d3",
+              "name": "stageQuoteApproved",
+              "value": "YOUR-STAGE-ID-QUOTE-APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "b32afb69-dd54-5afc-b460-d2cb9f9a02e2",
+              "name": "stageOrder",
+              "value": "={{ ['YOUR-STAGE-ID-NEW-LEAD', 'YOUR-STAGE-ID-SENT-TO-JOBBER', 'YOUR-STAGE-ID-QUOTE-SENT', 'YOUR-STAGE-ID-QUOTE-APPROVED', 'YOUR-STAGE-ID-BOOKED', 'YOUR-STAGE-ID-COMPLETED'] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4668e63c-06f8-59b9-9d42-8ac15a209efe",
+      "name": "Sync Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        1200
+      ],
+      "notes": "Non-secret IDs for the HighLevel test sub-account. Opportunity custom field IDs: Jobber Job ID, Jobber Request ID and the attribution fields (HighLevel ignores writes by field key, tested 2026-11-14). Stage order (New Lead, Sent to Jobber, Quote Sent, Quote Approved, Booked, Completed) lets quote events move an opportunity forward only."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "61f409db-8afb-5aea-b1c8-b53a600e7fba",
+              "leftValue": "={{ $('Jobber Webhook').item.json.body.data.webHookEvent.topic }}",
+              "rightValue": "^(JOB_CREATE|JOB_CLOSED|JOB_DESTROY|QUOTE_SENT|QUOTE_APPROVED)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a6966f54-19e3-59df-b219-14810b83da90",
+      "name": "Job Event to Sync?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        1200
+      ],
+      "notes": "Lets through job created, closed and deleted events and quote sent and approved events (added 2026-11-18). Anything else Jobber sends is ignored."
+    },
+    {
+      "parameters": {},
+      "id": "33305af6-671f-5438-8367-913b3b3aa166",
+      "name": "Ignore Other Topics",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        992,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ [$('Jobber Webhook').item.json.body.data.webHookEvent.topic, $('Jobber Webhook').item.json.body.data.webHookEvent.itemId, $('Jobber Webhook').item.json.body.data.webHookEvent.occurredAt ?? $('Jobber Webhook').item.json.body.data.webHookEvent.occuredAt].join(':') }}",
+        "options": {}
+      },
+      "id": "97948b20-676f-527d-b9f2-33738b622260",
+      "name": "Drop Duplicate Deliveries",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        1200
+      ],
+      "notes": "Jobber delivers at least once, so the same event can arrive twice. Key = topic + item ID + event time, remembered across runs."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query GetJob($id: EncodedId!) { job(id: $id) { id jobNumber title jobStatus total completedAt request { id } quote { id request { id } } visits(first: 50) { nodes { isComplete } } client { id name emails { address primary } } } }', variables: { id: $('Jobber Webhook').item.json.body.data.webHookEvent.itemId } }) }}",
+        "options": {}
+      },
+      "id": "105ece90-de95-5ff8-b1e9-207699e736a6",
+      "name": "Fetch Jobber Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        1504
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: n8n has no Jobber node. The webhook only carries the job ID, so the API is the source of truth for status and total.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04942646-221f-5f5d-9d7d-1f73384126cd",
+              "leftValue": "={{ $json.data?.job?.id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "05a0d85f-0656-5c70-8395-1d043a33e152",
+      "name": "Job Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1984,
+        1504
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Jobber job lookup failed for ' + $('Jobber Webhook').item.json.body.data.webHookEvent.itemId + ': ' + JSON.stringify($json.errors ?? $json) }}"
+      },
+      "id": "ba2a5c51-3ba3-53fd-acd8-123287f82100",
+      "name": "Job Fetch Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Sync Config').item.json.locationId, pageLimit: 1, filters: [ { field: 'customFields.' + $('Sync Config').item.json.fieldJobberClientId, operator: 'eq', value: $('Fetch Jobber Job').item.json.data.job.client.id } ] }) }}",
+        "options": {}
+      },
+      "id": "1f95c37a-ec60-593d-8cc2-fbbd863a83f7",
+      "name": "Find Contact by Jobber ID",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2208,
+        1504
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: n8n's HighLevel node doesn't support Private Integration tokens. Looks up the contact by the stored Jobber Client ID (ID mapping).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "da0567aa-ae54-5351-a107-063130e189de",
+              "leftValue": "={{ ($json.contacts ?? []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "732e8960-f86e-5da6-b017-e023ebe596f9",
+      "name": "Contact Matched by ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2432,
+        1504
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "639c70f3-7d51-5192-a6a2-dfe58219b49a",
+              "name": "contactId",
+              "value": "={{ $json.contacts[0].id }}",
+              "type": "string"
+            },
+            {
+              "id": "e56c7651-df7a-59a2-84e8-3057d560d631",
+              "name": "matchedBy",
+              "value": "jobber_client_id",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "76bd1363-432a-5312-8e1c-a2ef8d0493cd",
+      "name": "Matched by Jobber ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2656,
+        1504
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Sync Config').item.json.locationId, pageLimit: 1, filters: [ { field: 'email', operator: 'eq', value: (($('Fetch Jobber Job').item.json.data.job.client.emails ?? []).find(e => e.primary) ?? ($('Fetch Jobber Job').item.json.data.job.client.emails ?? [])[0] ?? {}).address ?? 'no-email-on-jobber-client' } ] }) }}",
+        "options": {}
+      },
+      "id": "4f5f9986-897d-57d0-9b74-039b541ccdfe",
+      "name": "Fallback: Find Contact by Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2432,
+        1712
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: see above. Fallback only, used when no contact carries this Jobber Client ID. Recorded as matchedBy=email_fallback.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a490fba6-289f-5104-8c1c-77e9a6871da9",
+              "leftValue": "={{ ($json.contacts ?? []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "15388c6e-f655-58e5-910f-b260b58c555b",
+      "name": "Fallback Match?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2656,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af098a31-be88-51e5-8e45-7f09511336b3",
+              "name": "contactId",
+              "value": "={{ $json.contacts[0].id }}",
+              "type": "string"
+            },
+            {
+              "id": "4e3a6923-bec5-50c9-a392-28738d34cbf9",
+              "name": "matchedBy",
+              "value": "email_fallback",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d3d8a835-17b7-56bc-a73f-cd0a37fa8e05",
+      "name": "Matched by Email Fallback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2880,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'No HighLevel contact matches Jobber client ' + $('Fetch Jobber Job').item.json.data.job.client.id + ' by stored ID or email.' }}"
+      },
+      "id": "1cf7bf01-b07b-5874-ab6f-22d6ebf275ca",
+      "name": "No Contact Found",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2656,
+        1904
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "742d6401-9628-56e1-ab36-311c6dab50b7",
+      "name": "Matched Contact",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3200,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a733bd5e-4c8b-50a4-ada7-f90e1731a89b",
+              "name": "opportunityId",
+              "value": "={{ $json.opportunity?.id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f673000b-43a8-5b49-b2a4-e5ce97d865a2",
+              "name": "currentStageId",
+              "value": "={{ $json.opportunity?.pipelineStageId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "d05aadeb-57dd-5f1d-8e4a-499ae4855909",
+              "name": "currentValue",
+              "value": "={{ Number($json.opportunity?.monetaryValue ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "93cc65aa-2a84-50f1-8449-1f7d58332f8a",
+              "name": "currentStatus",
+              "value": "={{ $json.opportunity?.status ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "42208f2f-baf5-530e-a071-b202fee636f3",
+              "name": "outcome",
+              "value": "={{ $('Classify Job Event').item.json.outcome }}",
+              "type": "string"
+            },
+            {
+              "id": "6ff40544-e13e-5454-92f8-cbe772a99a56",
+              "name": "targetStageId",
+              "value": "={{ $('Classify Job Event').item.json.outcome === 'booked' ? $('Sync Config').item.json.stageBooked : $('Classify Job Event').item.json.outcome === 'completed' ? $('Sync Config').item.json.stageCompleted : ($json.opportunity?.pipelineStageId ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "18ef2202-cf38-58a6-90df-d60730b2e64b",
+              "name": "targetStatus",
+              "value": "={{ ['cancelled', 'deleted'].includes($('Classify Job Event').item.json.outcome) ? 'lost' : $('Classify Job Event').item.json.outcome === 'completed' ? 'won' : 'open' }}",
+              "type": "string"
+            },
+            {
+              "id": "04894f2d-0a07-5f80-8645-1a0921fe23a1",
+              "name": "targetValue",
+              "value": "={{ ['cancelled', 'deleted'].includes($('Classify Job Event').item.json.outcome) && $('Sync Config').item.json.zeroValueWhenLost ? 0 : $('Classify Job Event').item.json.outcome === 'deleted' ? Number($json.opportunity?.monetaryValue ?? 0) : Number($('Fetch Jobber Job').item.json.data.job.total ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "a06235ec-913f-5545-8bb3-4cc4df9589b3",
+              "name": "contactId",
+              "value": "={{ $json.opportunity?.contactId || ($('Matched Contact').isExecuted ? $('Matched Contact').item.json.contactId : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "6942b483-d0a7-58a6-8c88-9022d1fec827",
+              "name": "matchedBy",
+              "value": "={{ $('Matched Contact').isExecuted ? $('Matched Contact').item.json.matchedBy : 'opportunity_job_id' }}",
+              "type": "string"
+            },
+            {
+              "id": "7172f584-a13b-5e23-87cb-d80c60f1c465",
+              "name": "opportunityMatchedOn",
+              "value": "={{ $json.matchedOn }}",
+              "type": "string"
+            },
+            {
+              "id": "58a4fa14-d4f4-5430-afd3-1e9970c5c535",
+              "name": "jobberJobId",
+              "value": "={{ $('Jobber Webhook').item.json.body.data.webHookEvent.itemId }}",
+              "type": "string"
+            },
+            {
+              "id": "903c5250-75b6-5b49-ab3d-b977b430db0e",
+              "name": "reportKind",
+              "value": "={{ $('Classify Job Event').item.json.outcome === 'completed' && ($json.opportunity?.status ?? '') !== 'won' && ($json.opportunity?.pipelineStageId ?? '') !== $('Sync Config').item.json.stageCompleted ? 'completed' : ['cancelled', 'deleted'].includes($('Classify Job Event').item.json.outcome) && (($json.opportunity?.status ?? '') === 'won' || ($json.opportunity?.pipelineStageId ?? '') === $('Sync Config').item.json.stageCompleted) ? 'retract' : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f5699089-ab35-50fa-8452-7bd45b63970d",
+              "name": "attribution",
+              "value": "={{ Object.fromEntries(Object.entries($('Sync Config').item.json.oppFields).map(([param, id]) => [param, String(($json.opportunity?.customFields ?? []).find(f => f.id === id)?.fieldValueString ?? '')])) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6dae4bb4-1f3a-5517-8df5-f75a30d51e68",
+      "name": "Plan Opportunity Update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4096,
+        1200
+      ],
+      "notes": "Current vs target stage, value and status for this job's opportunity, used by the change check. Booked stays open, Completed becomes Won (so HighLevel counts it as revenue), cancelled or deleted jobs keep their stage and become Lost. reportKind says whether to report a new completed sale or retract one that was Won (or Completed before Won was used)."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "93e0a3cb-828d-53aa-a01a-3f5bfd623e34",
+              "leftValue": "={{ $json.opportunityId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7a1d7cd4-8f62-532a-92ec-f0026639f672",
+      "name": "Opportunity Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4320,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "855e7a3d-c4ae-5338-916f-0751a80dab97",
+              "leftValue": "={{ ($json.currentStatus === 'open' || ($json.currentStatus === 'won' && $json.targetStatus === 'lost')) && ($json.currentStageId !== $json.targetStageId || $json.currentValue !== $json.targetValue || $json.currentStatus !== $json.targetStatus) && !($json.currentStageId === $('Sync Config').item.json.stageCompleted && $json.targetStageId === $('Sync Config').item.json.stageBooked) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a9c539fb-da1c-5aa8-9bab-97307f7846f2",
+      "name": "Needs Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4640,
+        1248
+      ],
+      "notes": "Only write when stage, value or status actually changed. Open opportunities can move to Booked, Completed (Won) or Lost. A Won opportunity can only move to Lost (job cancelled or deleted later). Lost is never reopened, and Completed never moves back to Booked."
+    },
+    {
+      "parameters": {},
+      "id": "7314f84a-e4bb-5281-b93d-fe64c014e248",
+      "name": "No Change Needed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4640,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://services.leadconnectorhq.com/opportunities/' + $json.opportunityId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ pipelineId: $('Sync Config').item.json.pipelineId, pipelineStageId: $json.targetStageId, monetaryValue: $json.targetValue, status: $json.targetStatus, customFields: [ { id: $('Sync Config').item.json.oppFieldJobberJobId, field_value: $json.jobberJobId } ] }) }}",
+        "options": {}
+      },
+      "id": "b7cd99af-27c5-56c8-b27a-976c4c053769",
+      "name": "Update Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4864,
+        1248
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: see above. Updates only this job's opportunity and stamps the Jobber Job ID on it (so later close or delete events find it).",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://services.leadconnectorhq.com/contacts/' + $('Matched by Email Fallback').item.json.contactId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customFields: [ { id: $('Sync Config').item.json.fieldJobberClientId, field_value: $('Fetch Jobber Job').item.json.data.job.client.id } ] }) }}",
+        "options": {}
+      },
+      "id": "1d6d8df9-a620-59a5-867e-13cbcb0e3885",
+      "name": "Save Jobber Client ID to Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        1904
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: see above. Only runs when the contact was found by the email fallback: stores the Jobber client ID so the next event matches by ID. Job IDs now live on each opportunity, not the contact.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "bfad784b-bbca-56e8-beba-6d981f2607d8",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "leftValue": "={{ $('Jobber Webhook').item.json.body.data.webHookEvent.topic }}",
+                    "rightValue": "^(JOB_CREATE|JOB_CLOSED)$"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Job created or closed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "1c698ebc-20d6-5748-8d5c-8a60f0731b4d",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $('Jobber Webhook').item.json.body.data.webHookEvent.topic }}",
+                    "rightValue": "JOB_DESTROY"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Job deleted"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "3c4a60f6-d8b5-5f8e-bff4-840a765a9b4b",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "leftValue": "={{ $('Jobber Webhook').item.json.body.data.webHookEvent.topic }}",
+                    "rightValue": "^(QUOTE_SENT|QUOTE_APPROVED)$"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Quote sent or approved"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "131eb51b-0957-50d3-8d61-36d871e2517b",
+      "name": "Route by Topic",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1440,
+        1200
+      ],
+      "notes": "A deleted job can't be fetched from Jobber any more, so it takes its own lookup path. Created and closed jobs go on to the Jobber fetch. Quote sent and approved events take the quote path (step 7)."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5a5fd91-89f7-533c-8e83-600fb87fcde1",
+              "name": "outcome",
+              "value": "={{ $('Jobber Webhook').item.json.body.data.webHookEvent.topic === 'JOB_DESTROY' ? 'deleted' : $('Jobber Webhook').item.json.body.data.webHookEvent.topic === 'JOB_CREATE' ? 'booked' : (($('Fetch Jobber Job').item.json.data.job.visits?.nodes ?? []).some(v => v.isComplete) ? 'completed' : 'cancelled') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4e94a38c-36b9-5e66-b524-5ba0c65cca6f",
+      "name": "Classify Job Event",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3424,
+        1200
+      ],
+      "notes": "booked = job created. completed = closed with at least one visit done. cancelled = closed with no visit done (Jobber's 'Remove incomplete visit'). deleted = job deleted."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/opportunities/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Sync Config').item.json.locationId, query: '', limit: 20, page: 1, additionalDetails: { notes: false, tasks: false, calendarEvents: false, unReadConversations: false }, filters: [ { field: 'pipeline_id', operator: 'eq', value: $('Sync Config').item.json.pipelineId }, { group: 'OR', filters: [ { field: 'custom_fields.' + $('Sync Config').item.json.oppFieldJobberJobId, operator: 'eq', value: $('Jobber Webhook').item.json.body.data.webHookEvent.itemId }, { field: 'custom_fields.' + $('Sync Config').item.json.oppFieldJobberRequestId, operator: 'eq', value: ($('Fetch Jobber Job').isExecuted ? ($('Fetch Jobber Job').item.json.data.job.request?.id ?? $('Fetch Jobber Job').item.json.data.job.quote?.request?.id) : null) || 'no-jobber-request' } ] } ] }) }}",
+        "options": {}
+      },
+      "id": "1270b9b5-589d-55ec-a9e2-0330127ff777",
+      "name": "Find Job Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3648,
+        1200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: n8n's HighLevel node doesn't support Private Integration tokens. Finds this job's own opportunity: the one holding this Jobber Job ID, or (for a newly created job) the one holding the job's Jobber Request ID. Uses HighLevel's advanced search, which can filter on opportunity custom fields. A job converted from a quote is matched through the quote's request when the job itself carries no request.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9691fe29-a576-505b-84fa-2249e6ab0bd5",
+              "name": "opportunity",
+              "value": "={{ ($json.opportunities ?? []).find(o => (o.customFields ?? []).some(f => f.id === $('Sync Config').item.json.oppFieldJobberJobId && String(f.fieldValueString ?? f.fieldValue ?? '') === $('Jobber Webhook').item.json.body.data.webHookEvent.itemId)) ?? ($json.opportunities ?? []).find(o => (o.customFields ?? []).some(f => f.id === $('Sync Config').item.json.oppFieldJobberRequestId && String(f.fieldValueString ?? f.fieldValue ?? '') !== '' && String(f.fieldValueString ?? f.fieldValue ?? '') === String(($('Fetch Jobber Job').isExecuted ? ($('Fetch Jobber Job').item.json.data.job.request?.id ?? $('Fetch Jobber Job').item.json.data.job.quote?.request?.id) : '') ?? ''))) ?? {} }}",
+              "type": "object"
+            },
+            {
+              "id": "6d13e988-202c-5699-85da-7fc894abf834",
+              "name": "matchedOn",
+              "value": "={{ ($json.opportunities ?? []).some(o => (o.customFields ?? []).some(f => f.id === $('Sync Config').item.json.oppFieldJobberJobId && String(f.fieldValueString ?? f.fieldValue ?? '') === $('Jobber Webhook').item.json.body.data.webHookEvent.itemId)) ? 'jobber_job_id' : ($json.opportunities ?? []).some(o => (o.customFields ?? []).some(f => f.id === $('Sync Config').item.json.oppFieldJobberRequestId && String(f.fieldValueString ?? f.fieldValue ?? '') !== '' && String(f.fieldValueString ?? f.fieldValue ?? '') === String(($('Fetch Jobber Job').isExecuted ? ($('Fetch Jobber Job').item.json.data.job.request?.id ?? $('Fetch Jobber Job').item.json.data.job.quote?.request?.id) : '') ?? ''))) ? 'jobber_request_id' : 'none' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eb606ddc-23b9-5e4d-9753-f165e5c8ae03",
+      "name": "Pick Job Opportunity",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3872,
+        1200
+      ],
+      "notes": "Prefers the opportunity that already holds this Jobber Job ID; otherwise the one holding the job's Request ID. Empty when the job has no opportunity yet. HighLevel's search returns custom field values as fieldValueString (create/update responses use fieldValue)."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "45fef056-ca8c-514c-a4da-e2cb8c5c8668",
+              "leftValue": "={{ $json.outcome }}",
+              "rightValue": "booked",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "85bac0bc-a4b5-51a0-ba5f-4e3961363bcb",
+              "leftValue": "={{ $json.contactId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f11d68ed-32f1-5547-885a-386f31f3ac05",
+      "name": "New Job to Add?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4640,
+        1872
+      ],
+      "notes": "No opportunity holds this job or its request. A newly created job (made directly in Jobber, or a repeat job) gets its own new opportunity. A closed or deleted job with no opportunity was never synced, so it is ignored."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/opportunities/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Sync Config').item.json.locationId, pipelineId: $('Sync Config').item.json.pipelineId, pipelineStageId: $('Sync Config').item.json.stageBooked, status: 'open', contactId: $json.contactId, name: ($('Fetch Jobber Job').item.json.data.job.client.name || 'Jobber client') + ', Job #' + $('Fetch Jobber Job').item.json.data.job.jobNumber + ' ' + ($('Fetch Jobber Job').item.json.data.job.title || ''), monetaryValue: Number($('Fetch Jobber Job').item.json.data.job.total ?? 0), customFields: [ { id: $('Sync Config').item.json.oppFieldJobberJobId, field_value: $json.jobberJobId } ] }) }}",
+        "options": {}
+      },
+      "id": "6fc40484-70a1-563a-bed4-ba4ce9c72e62",
+      "name": "Create Job Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4864,
+        1872
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: see above. One opportunity per Jobber job: a job created directly in Jobber (no HighLevel request) gets its own opportunity in Booked with the job total and Job ID. No ad attribution, since no click came with it.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {},
+      "id": "dfbc7a3a-7084-541c-84c5-ceca692a0ebf",
+      "name": "Not Synced: Ignore",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4640,
+        2064
+      ],
+      "notes": "A closed or deleted job that no opportunity holds (never synced, or created before per-job opportunities). Nothing to update."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "eda787ce-1f52-56b0-b64e-6ec0a64cc4d0",
+              "leftValue": "={{ $('Plan Opportunity Update').item.json.reportKind }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "720a5ea6-50b3-5cf9-b780-b94b837b530a",
+      "name": "Report to Ad Platforms?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5088,
+        1248
+      ],
+      "notes": "Report when the job just became Completed (Won); retract when a Won (or earlier Completed) job is now cancelled or deleted. Runs only after the HighLevel update succeeded."
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR-CONVERSION-REPORTING-WORKFLOW-ID"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "kind": "={{ $('Plan Opportunity Update').item.json.reportKind }}",
+            "jobberJobId": "={{ $('Plan Opportunity Update').item.json.jobberJobId }}",
+            "jobNumber": "={{ $('Fetch Jobber Job').isExecuted ? String($('Fetch Jobber Job').item.json.data.job.jobNumber ?? '') : '' }}",
+            "completedAt": "={{ $('Fetch Jobber Job').isExecuted ? ($('Fetch Jobber Job').item.json.data.job.completedAt ?? '') : '' }}",
+            "jobTotal": "={{ $('Plan Opportunity Update').item.json.targetValue }}",
+            "currency": "USD",
+            "email": "={{ $('Pick Job Opportunity').item.json.opportunity.contact?.email ?? '' }}",
+            "phone": "={{ $('Pick Job Opportunity').item.json.opportunity.contact?.phone ?? '' }}",
+            "leadCreatedAt": "={{ $('Pick Job Opportunity').item.json.opportunity.createdAt ?? '' }}",
+            "gclid": "={{ $('Plan Opportunity Update').item.json.attribution.gclid }}",
+            "gbraid": "={{ $('Plan Opportunity Update').item.json.attribution.gbraid }}",
+            "wbraid": "={{ $('Plan Opportunity Update').item.json.attribution.wbraid }}",
+            "fbclid": "={{ $('Plan Opportunity Update').item.json.attribution.fbclid }}",
+            "utm_source": "={{ $('Plan Opportunity Update').item.json.attribution.utm_source }}",
+            "utm_medium": "={{ $('Plan Opportunity Update').item.json.attribution.utm_medium }}",
+            "utm_campaign": "={{ $('Plan Opportunity Update').item.json.attribution.utm_campaign }}",
+            "utm_term": "={{ $('Plan Opportunity Update').item.json.attribution.utm_term }}",
+            "utm_content": "={{ $('Plan Opportunity Update').item.json.attribution.utm_content }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "jobberJobId",
+              "displayName": "jobberJobId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "jobNumber",
+              "displayName": "jobNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "completedAt",
+              "displayName": "completedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "jobTotal",
+              "displayName": "jobTotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "leadCreatedAt",
+              "displayName": "leadCreatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "gclid",
+              "displayName": "gclid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "gbraid",
+              "displayName": "gbraid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "wbraid",
+              "displayName": "wbraid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "fbclid",
+              "displayName": "fbclid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "utm_source",
+              "displayName": "utm_source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "utm_medium",
+              "displayName": "utm_medium",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "utm_campaign",
+              "displayName": "utm_campaign",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "utm_term",
+              "displayName": "utm_term",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "utm_content",
+              "displayName": "utm_content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "8e63af81-4ba9-5f39-bbda-2aee4de75c12",
+      "name": "Send to Conversion Reporting (Google validate-only)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5312,
+        1248
+      ],
+      "notes": "Calls 'Water Treatment Demo: Conversion Reporting (Google validate-only)' without waiting, so a reporting failure can never undo or hold up the HighLevel update (it has its own error alert). Passes data only; hashing and payloads happen in the sub-workflow."
+    },
+    {
+      "parameters": {},
+      "id": "1736343e-c651-5cf0-9e65-a49a666548ef",
+      "name": "No Report Needed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        5088,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Jobber webhook signature check failed (' + ($('Jobber Webhook').item.json.body?.data?.webHookEvent?.topic ?? 'unknown topic') + ', item ' + ($('Jobber Webhook').item.json.body?.data?.webHookEvent?.itemId ?? 'unknown') + '). The event was dropped. A single alert is likely a forged or stray call; if every Jobber event fails, the app secret in the Jobber webhook secret credential no longer matches the Jobber app.' }}"
+      },
+      "id": "b9b9dd46-9c46-5435-ba3d-8d6f5841115c",
+      "name": "Reject Bad Signature",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        448,
+        1408
+      ],
+      "notes": "Stops the run as an error so the Sync Error Alert emails. One alert alone is probably a forged or stray call. If every event fails here, the Jobber app secret in the Crypto credential no longer matches the app, and Jobber updates are being dropped until it is fixed."
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Intake and signature check\nn8n answers Jobber at once, then compares an HMAC-SHA256 of the raw body with Jobber's signature header. A failed check stops at Reject Bad Signature and sends the error alert, so a changed app secret can't silently drop every event.",
+        "height": 560,
+        "width": 708,
+        "color": 2
+      },
+      "id": "59f28a77-6dbf-5ebd-9edf-e3c9f19e4141",
+      "name": "Note 1 - Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Filter and route\nKeeps job created, closed and deleted events and quote sent and approved events, drops repeat deliveries, sends deletions straight to step 4 (a deleted job can't be fetched) and quotes to step 7.",
+        "height": 560,
+        "width": 964,
+        "color": 4
+      },
+      "id": "dcc8b054-0ba7-527b-8eb0-3637e9592b6f",
+      "name": "Note 2 - Filter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Fetch the job and find the contact\nThe webhook only carries an ID, so the job is fetched from Jobber. The contact is found by the stored Jobber Client ID, with email as a fallback that also saves the ID.",
+        "height": 760,
+        "width": 1380,
+        "color": 6
+      },
+      "id": "2ecb53ae-5ea6-5975-aee6-7ef7af461f73",
+      "name": "Note 3 - Contact",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4 · Find this job's opportunity and decide\nClassifies the event (booked, completed, cancelled, deleted), finds the opportunity holding this Job ID or the job's Request ID, and works out the target stage, value and status.",
+        "height": 360,
+        "width": 1380,
+        "color": 4
+      },
+      "id": "43715797-ba8e-500e-8ea3-552509bfdd18",
+      "name": "Note 4 - Decide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5 · Update the job's opportunity and report\nWrites only when something changed. A completed job becomes Won in Completed, so HighLevel counts it as revenue. A Won job that is later cancelled or deleted moves to Lost. A new Won sale, or a reversal of one, goes to the reporting sub-workflow (Google validate-only, Meta dry run).",
+        "height": 600,
+        "width": 932,
+        "color": 5
+      },
+      "id": "8252f905-b290-59d6-a153-d8332ce5e112",
+      "name": "Note 5 - Update",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4560,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6 · New opportunity for a new job\nA job created directly in Jobber (or a repeat job) gets its own opportunity in Booked. Closed or deleted jobs with no opportunity are ignored.",
+        "height": 560,
+        "width": 560,
+        "color": 5
+      },
+      "id": "bc339f92-4f31-536d-93bf-221f3af6c1f6",
+      "name": "Note 6 - New job",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4560,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# Jobber Status to HighLevel (test build)\nWhen a job is created, closed or deleted in Jobber, this workflow updates that job's own HighLevel opportunity, and hands completed or reversed sales to the reporting sub-workflow (Google validate-only, Meta dry run). When a quote is sent or approved, it moves the lead's opportunity to Quote Sent or Quote Approved with the quote total. It starts when Jobber posts a webhook to this workflow.\n**Limits:** test accounts only. Only job created, closed and deleted events and quote sent and approved events; everything else is ignored. A closed or deleted job that was never synced is ignored, and so is a quote whose request has no opportunity.\n\n### How it works\n1. **Intake:** checks Jobber's HMAC signature on the raw body.\n2. **Filter:** keeps job and quote events, drops repeat deliveries, sends deletions straight to step 4 and quotes to step 7.\n3. **Find the contact:** fetches the job, then finds the contact by Jobber Client ID (email as a fallback).\n4. **Decide:** finds the opportunity holding this Job ID or the job's Request ID (for a job converted from a quote, the quote's Request ID), and plans the change.\n5. **Update:** Booked (open), Completed (Won), or Lost for cancelled and deleted jobs. Won can still go to Lost; Lost is never reopened. Won sales and reversals go to reporting.\n6. **New job:** a job with no opportunity yet gets its own, in Booked.\n7. **Quote:** a sent or approved quote moves the lead's opportunity forward to Quote Sent or Quote Approved with the quote total. Never backward, and never touches Booked, Completed, Won or Lost.\n\n### Systems and access\n- **Jobber GraphQL API:** `Jobber | Test Account`, OAuth2.\n- **Jobber webhook signature:** `Jobber webhook secret`, a Crypto credential holding the Jobber app's client secret.\n- **HighLevel API:** `HighLevel private integration token`, a Private Integration token.\n- **Reporting:** calls \"Water Treatment Demo: Conversion Reporting (Google validate-only)\" without waiting for it.\n\n### If it fails\nAny failed step, including the four stop nodes, runs \"Water Treatment Demo: Sync Error Alert\", which emails the owner. Every Jobber and HighLevel call retries 3 times, 5 seconds apart. Most likely break: the Jobber app secret changes, so every event fails the signature check and alerts. A reporting failure alerts on its own and never undoes the HighLevel update. **Safe to re-run:** it only writes when stage, value or status changed, and finds the job's opportunity again by its Job ID.\n\n### Changes\n- 2026-11-18: quote stage added. QUOTE_SENT and QUOTE_APPROVED move the lead's opportunity (found by the quote's Request ID) to Quote Sent or Quote Approved with the quote total, forward only. A job converted from a quote finds the lead's opportunity through the quote's request if the job has none.\n- 2026-11-16: canvas regrouped; overview expanded with access, failure and change sections; Handoff note added.",
+        "height": 960,
+        "width": 1100
+      },
+      "id": "d73fd1d1-dddf-5479-af53-f92dd2fc2eb6",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# Handoff\n### Data map\n**Jobber job → HighLevel opportunity** (the one holding this Job ID, else the one holding the job's Request ID)\n- job ID → opportunity field Jobber Job ID (match key 1)\n- request ID → opportunity field Jobber Request ID (match key 2, set by the lead sync)\n- job total → opportunity value (a deleted job keeps the last value)\n- job created → stage Booked, status open\n- closed with a completed visit → stage Completed, status Won\n- closed with no completed visit, or deleted → stage unchanged, status Lost\n\n**Jobber quote → the lead's HighLevel opportunity** (the one holding the quote's Request ID)\n- quote sent → stage Quote Sent, value = quote total, status open\n- quote approved → stage Quote Approved, value = quote total, status open\n- forward only: an opportunity already in Booked or Completed, or Won or Lost, is left alone\n\n**Jobber client → HighLevel contact**\n- client ID → contact field Jobber Client ID (match key 1)\n- client's primary email → contact email (fallback match key 2; the client ID is then saved on the contact)\n\n**→ Conversion Reporting** (only when a job just became Won, or a Won job is reversed)\n- job ID, job number, completed time, total, the contact's email and phone, and the opportunity's click IDs and UTMs\n\nDedupe: repeat Jobber deliveries are dropped by topic + item ID + event time.\n\n### How to test\nUse the Jobber test account and a client that came through the lead sync. A hand-made POST fails the signature check by design.\n1. Create a job: its opportunity moves to Booked with the job total and Job ID.\n2. Mark a visit complete and close the job: Won in Completed, and Conversion Reporting runs.\n3. Close a job with no completed visit, or delete it: Lost.\n4. Create a quote from a lead's request and send it (or mark it sent): Quote Sent with the quote total. Approve it: Quote Approved. Convert it to a job: Booked on the same opportunity, no second card.\n\n**Good result:** one opportunity per job changes stage as above; Conversion Reporting's execution shows Google's validate-only check passing; no alert email.",
+        "height": 960,
+        "width": 1100
+      },
+      "id": "08356fd8-193c-5e18-9573-4b4a2507e2d2",
+      "name": "Handoff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.getjobber.com/api/graphql",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-JOBBER-GRAPHQL-VERSION",
+              "value": "2026-09-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'query GetQuote($id: EncodedId!) { quote(id: $id) { id quoteNumber quoteStatus sentAt amounts { total } request { id } client { id name } lastTransitioned { approvedAt convertedAt } } }', variables: { id: $('Jobber Webhook').item.json.body.data.webHookEvent.itemId } }) }}",
+        "options": {}
+      },
+      "id": "3edb7233-ca6e-5034-ac94-c383c8f0ef64",
+      "name": "Fetch Jobber Quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        2400
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "name": "Jobber | Test Account",
+          "id": "YOUR-JOBBER-TEST-ACCOUNT-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: n8n has no Jobber node. The webhook only carries the quote ID, so the quote's status, total and request come from the API.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "fdf019e0-3cd2-5912-8f4a-cc4f2095a8bd",
+              "leftValue": "={{ $json.data?.quote?.id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9100b703-c05d-503e-a4c9-0d8a876679e9",
+      "name": "Quote Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1984,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Jobber quote lookup failed for ' + $('Jobber Webhook').item.json.body.data.webHookEvent.itemId + ': ' + JSON.stringify($json.errors ?? $json) }}"
+      },
+      "id": "ed8374b7-1cb3-5c57-9bc3-976e053e1819",
+      "name": "Quote Fetch Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        2600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/opportunities/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Sync Config').item.json.locationId, query: '', limit: 20, page: 1, additionalDetails: { notes: false, tasks: false, calendarEvents: false, unReadConversations: false }, filters: [ { field: 'pipeline_id', operator: 'eq', value: $('Sync Config').item.json.pipelineId }, { field: 'custom_fields.' + $('Sync Config').item.json.oppFieldJobberRequestId, operator: 'eq', value: $('Fetch Jobber Quote').item.json.data.quote.request?.id || 'no-jobber-request' } ] }) }}",
+        "options": {}
+      },
+      "id": "992ff3f7-a2fc-547d-9a0c-4e644d227c23",
+      "name": "Find Quote Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2208,
+        2400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: n8n's HighLevel node doesn't support Private Integration tokens. Finds the lead's opportunity by the quote's Jobber Request ID (advanced search on the custom field). A quote made without a request finds nothing.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd5f03bc-34d6-54e9-b8f4-3cbfd45edc59",
+              "name": "opportunity",
+              "value": "={{ ($json.opportunities ?? []).find(o => (o.customFields ?? []).some(f => f.id === $('Sync Config').item.json.oppFieldJobberRequestId && String(f.fieldValueString ?? f.fieldValue ?? '') !== '' && String(f.fieldValueString ?? f.fieldValue ?? '') === String($('Fetch Jobber Quote').item.json.data.quote.request?.id ?? ''))) ?? {} }}",
+              "type": "object"
+            },
+            {
+              "id": "083fbd6c-1c7c-5424-9277-d99af7da5c3e",
+              "name": "targetStageId",
+              "value": "={{ $('Jobber Webhook').item.json.body.data.webHookEvent.topic === 'QUOTE_APPROVED' || ['approved', 'converted'].includes($('Fetch Jobber Quote').item.json.data.quote.quoteStatus) ? $('Sync Config').item.json.stageQuoteApproved : $('Sync Config').item.json.stageQuoteSent }}",
+              "type": "string"
+            },
+            {
+              "id": "9ac3da32-9d61-513a-a042-81f753620e48",
+              "name": "targetValue",
+              "value": "={{ Number($('Fetch Jobber Quote').item.json.data.quote.amounts?.total ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "66d8eb9f-1b5e-5736-9ff1-fb95c01cd14f",
+              "name": "quoteNumber",
+              "value": "={{ $('Fetch Jobber Quote').item.json.data.quote.quoteNumber }}",
+              "type": "string"
+            },
+            {
+              "id": "bade84c4-ac43-5479-baa4-7a85f5ae3045",
+              "name": "quoteStatus",
+              "value": "={{ $('Fetch Jobber Quote').item.json.data.quote.quoteStatus }}",
+              "type": "string"
+            },
+            {
+              "id": "7334ecd0-cfcd-5120-8b50-c9a61e7ceeaa",
+              "name": "jobberRequestId",
+              "value": "={{ $('Fetch Jobber Quote').item.json.data.quote.request?.id ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "78c33edb-eb6e-59c7-bd37-fb43f9c9528c",
+      "name": "Pick Quote Opportunity",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2432,
+        2400
+      ],
+      "notes": "The opportunity holding the quote's Request ID (empty if none), and the target: Quote Approved when the quote is approved or already converted, otherwise Quote Sent, with the quote total as the value."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "33a06386-5526-5ef9-9b97-bced4b02263f",
+              "name": "opportunityId",
+              "value": "={{ $json.opportunity?.id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "91e72c48-2515-54cc-9d21-947cd17f5eed",
+              "name": "currentStageId",
+              "value": "={{ $json.opportunity?.pipelineStageId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "2e7926eb-141a-58c0-8e9f-7a8aa85d02a2",
+              "name": "currentStatus",
+              "value": "={{ $json.opportunity?.status ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "14b0c655-2e3e-5069-a408-efe29f469f9d",
+              "name": "currentValue",
+              "value": "={{ Number($json.opportunity?.monetaryValue ?? 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "a8ce8643-90a5-5ec3-a2f2-7f74d2bf8057",
+              "name": "targetStageId",
+              "value": "={{ $json.targetStageId }}",
+              "type": "string"
+            },
+            {
+              "id": "3f4a4fc8-28aa-5215-8b07-647968c884cc",
+              "name": "targetValue",
+              "value": "={{ $json.targetValue }}",
+              "type": "number"
+            },
+            {
+              "id": "f0fc495b-6348-5a2c-872c-adfc535e0597",
+              "name": "quoteNumber",
+              "value": "={{ $json.quoteNumber }}",
+              "type": "string"
+            },
+            {
+              "id": "3492fec8-6cee-5240-9d7a-38d58f97bb09",
+              "name": "quoteStatus",
+              "value": "={{ $json.quoteStatus }}",
+              "type": "string"
+            },
+            {
+              "id": "2ed7e2db-c74c-5814-be63-1ad48abb6efa",
+              "name": "decision",
+              "value": "={{ !$json.opportunity?.id ? \"skip: no opportunity holds this quote's request\" : $json.opportunity.status !== 'open' ? 'skip: opportunity is ' + $json.opportunity.status : $('Sync Config').item.json.stageOrder.indexOf($json.opportunity.pipelineStageId) < 0 ? 'skip: opportunity is in a stage this sync does not know' : $('Sync Config').item.json.stageOrder.indexOf($json.targetStageId) < $('Sync Config').item.json.stageOrder.indexOf($json.opportunity.pipelineStageId) ? 'skip: opportunity is already past this stage' : $json.opportunity.pipelineStageId === $json.targetStageId && Number($json.opportunity.monetaryValue ?? 0) === $json.targetValue ? 'skip: no change' : 'update' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14b57f7b-46ed-5c59-ae03-31ef0170505d",
+      "name": "Plan Quote Update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2656,
+        2400
+      ],
+      "notes": "Quote events only move an open opportunity forward (New Lead or Sent to Jobber to Quote Sent to Quote Approved), or update the value when the same stage is re-sent with a new total. Booked, Completed, Won and Lost opportunities are never touched. decision says why when nothing is written."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "2ce16099-c2bb-5ec3-8fb3-424926ba50c6",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "update",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b07f1e03-c15e-5c55-86be-a1be7c5d51c3",
+      "name": "Quote Needs Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://services.leadconnectorhq.com/opportunities/' + $json.opportunityId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ pipelineId: $('Sync Config').item.json.pipelineId, pipelineStageId: $json.targetStageId, monetaryValue: $json.targetValue, status: 'open' }) }}",
+        "options": {}
+      },
+      "id": "92697818-7ef8-571c-b612-80d52c420859",
+      "name": "Update Quote Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3104,
+        2400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "HighLevel private integration token",
+          "id": "YOUR-HIGHLEVEL-PRIVATE-INTEGRATION-TOKEN-CREDENTIAL-ID"
+        }
+      },
+      "notes": "Why HTTP: see above. Moves the lead's opportunity to Quote Sent or Quote Approved with the quote total, status open.",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {},
+      "id": "6704bdd5-ff85-58ca-ae81-8675f15d97c8",
+      "name": "Quote: No Change",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        2600
+      ],
+      "notes": "Nothing written. The decision field says why: no opportunity holds the quote's request (a quote made directly in Jobber, or a lead that never synced), the opportunity is already at or past this stage, it is Won or Lost, or nothing changed."
+    },
+    {
+      "parameters": {
+        "content": "## 7 · Quote sent or approved\nFetches the quote, finds the lead's opportunity by the quote's Request ID, and moves it forward to Quote Sent or Quote Approved with the quote total. Never moves an opportunity back, and leaves Booked, Completed, Won and Lost alone. A quote with no matching opportunity is ignored.",
+        "height": 560,
+        "width": 1580,
+        "color": 3
+      },
+      "id": "78751d34-2f72-5426-830b-dd25ce4ff108",
+      "name": "Note 7 - Quote",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        2200
+      ]
+    }
+  ],
+  "connections": {
+    "Jobber Webhook": {
+      "main": [
+        [
+          {
+            "node": "Compute Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Signature": {
+      "main": [
+        [
+          {
+            "node": "Signature Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature Valid?": {
+      "main": [
+        [
+          {
+            "node": "Sync Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Bad Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Config": {
+      "main": [
+        [
+          {
+            "node": "Job Event to Sync?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Event to Sync?": {
+      "main": [
+        [
+          {
+            "node": "Drop Duplicate Deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore Other Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Jobber Job": {
+      "main": [
+        [
+          {
+            "node": "Job Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Found?": {
+      "main": [
+        [
+          {
+            "node": "Find Contact by Jobber ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Job Fetch Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contact by Jobber ID": {
+      "main": [
+        [
+          {
+            "node": "Contact Matched by ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Matched by ID?": {
+      "main": [
+        [
+          {
+            "node": "Matched by Jobber ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback: Find Contact by Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matched by Jobber ID": {
+      "main": [
+        [
+          {
+            "node": "Matched Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback: Find Contact by Email": {
+      "main": [
+        [
+          {
+            "node": "Fallback Match?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Match?": {
+      "main": [
+        [
+          {
+            "node": "Matched by Email Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Contact Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matched by Email Fallback": {
+      "main": [
+        [
+          {
+            "node": "Matched Contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Jobber Client ID to Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Opportunity Update": {
+      "main": [
+        [
+          {
+            "node": "Opportunity Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opportunity Found?": {
+      "main": [
+        [
+          {
+            "node": "Needs Update?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "New Job to Add?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Update?": {
+      "main": [
+        [
+          {
+            "node": "Update Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Change Needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop Duplicate Deliveries": {
+      "main": [
+        [
+          {
+            "node": "Route by Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matched Contact": {
+      "main": [
+        [
+          {
+            "node": "Classify Job Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Topic": {
+      "main": [
+        [
+          {
+            "node": "Fetch Jobber Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify Job Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Jobber Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Job Event": {
+      "main": [
+        [
+          {
+            "node": "Find Job Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Job Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Pick Job Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Job Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Plan Opportunity Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Job to Add?": {
+      "main": [
+        [
+          {
+            "node": "Create Job Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Synced: Ignore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Report to Ad Platforms?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report to Ad Platforms?": {
+      "main": [
+        [
+          {
+            "node": "Send to Conversion Reporting (Google validate-only)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Report Needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Jobber Quote": {
+      "main": [
+        [
+          {
+            "node": "Quote Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Found?": {
+      "main": [
+        [
+          {
+            "node": "Find Quote Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quote Fetch Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Quote Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Pick Quote Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Quote Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Plan Quote Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Quote Update": {
+      "main": [
+        [
+          {
+            "node": "Quote Needs Update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Needs Update?": {
+      "main": [
+        [
+          {
+            "node": "Update Quote Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quote: No Change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionOrder": "v1",
+    "errorWorkflow": "YOUR-SYNC-ERROR-ALERT-WORKFLOW-ID",
+    "timezone": "America/Los_Angeles",
+    "binaryMode": "separate"
+  }
+}

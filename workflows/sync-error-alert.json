@@ -1,0 +1,95 @@
+{
+  "name": "Water Treatment Demo: Sync Error Alert",
+  "nodes": [
+    {
+      "id": "bfd3b384-9013-545f-912f-995bb61dd570",
+      "name": "Sync Run Failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        940
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "21678d1c-9d2f-50da-87c4-dc588a713d03",
+      "name": "Email the Owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        224,
+        940
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "you@example.com",
+        "subject": "={{ '[n8n sync failed] ' + $json.workflow.name }}",
+        "emailType": "text",
+        "message": "={{ 'Workflow: ' + $json.workflow.name + '\\nFailed node: ' + ($json.execution.lastNodeExecuted || 'unknown') + '\\nError: ' + ($json.execution.error?.message || 'no message') + '\\nExecution: ' + ($json.execution.url || 'n/a') + '\\nTime: ' + $now.toISO() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail (alerts)",
+          "id": "YOUR-GMAIL-ALERTS-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "699a46bc-1fab-5e28-b4c6-395cdbe7d930",
+      "name": "Note 1 - Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        760
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 3,
+        "content": "## 1 · Catch the failure and email it\nRuns whenever a workflow that names this one as its error workflow fails. The email has the workflow name, the failed node, the error message and a link to the execution."
+      }
+    },
+    {
+      "id": "9f641b04-4ed8-5b6b-a96e-d3ee095d2689",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        0
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 700,
+        "color": 1,
+        "content": "# Sync Error Alert\nThe error handler for the water treatment demo. When \"HighLevel Lead to Jobber\", \"Jobber Status to HighLevel\", \"Conversion Reporting\" or \"Daily Sync Check\" fails, including their deliberate stop nodes, n8n runs this workflow and it emails the owner what broke.\n\n### How it works\n1. **Alert:** catches the failed run and emails the workflow name, failed node, error message and execution link.\n\n### Systems and access\n- **Gmail:** `Gmail (alerts)`, OAuth2.\n\n### If it fails\nThe send retries 3 times, 5 seconds apart. This workflow has no error workflow of its own, so if the email still fails, the alert is lost; check the failed executions list in n8n. Most likely break: the Gmail connection expiring. **Safe to re-run:** it only sends another email.\n\n### Changes\n- 2026-11-16: canvas grouped and overview added."
+      }
+    }
+  ],
+  "connections": {
+    "Sync Run Failed": {
+      "main": [
+        [
+          {
+            "node": "Email the Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Los_Angeles",
+    "executionOrder": "v1"
+  }
+}

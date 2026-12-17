@@ -1,0 +1,541 @@
+{
+  "name": "Water Treatment Demo: Conversion Reporting (Google validate-only)",
+  "nodes": [
+    {
+      "id": "de7c1b57-2027-593e-a81b-10601bfd2c9c",
+      "name": "When Called by Status Sync",
+      "notes": "Inputs from 'Water Treatment Demo: Jobber Status to HighLevel'. kind = completed (report a sale that just became Won) or retract (a Won job was later cancelled or deleted). Attribution comes from the job's own HighLevel opportunity.",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        1200
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "jobberJobId",
+              "type": "string"
+            },
+            {
+              "name": "jobNumber",
+              "type": "string"
+            },
+            {
+              "name": "completedAt",
+              "type": "string"
+            },
+            {
+              "name": "jobTotal",
+              "type": "number"
+            },
+            {
+              "name": "currency",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "leadCreatedAt",
+              "type": "string"
+            },
+            {
+              "name": "gclid",
+              "type": "string"
+            },
+            {
+              "name": "gbraid",
+              "type": "string"
+            },
+            {
+              "name": "wbraid",
+              "type": "string"
+            },
+            {
+              "name": "fbclid",
+              "type": "string"
+            },
+            {
+              "name": "utm_source",
+              "type": "string"
+            },
+            {
+              "name": "utm_medium",
+              "type": "string"
+            },
+            {
+              "name": "utm_campaign",
+              "type": "string"
+            },
+            {
+              "name": "utm_term",
+              "type": "string"
+            },
+            {
+              "name": "utm_content",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ee4014cb-c7b3-593e-97c9-be484169466b",
+      "name": "Normalize Email and Phone",
+      "notes": "Email: trim and lowercase. Phone: digits only, 10-digit US numbers get country code 1. Google wants E.164 with +, Meta wants the digits without +. Nothing here is stored in HighLevel.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        1200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5ec41b93-c600-5d51-af03-2bda91eeb032",
+              "name": "emailNormalized",
+              "value": "={{ String($json.email ?? '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "021dbc1d-3032-508a-9ba5-cc7c29e99eb3",
+              "name": "phoneDigits",
+              "value": "={{ String($json.phone ?? '').replace(/\\D/g, '').replace(/^(\\d{10})$/, '1$1') }}",
+              "type": "string"
+            },
+            {
+              "id": "0fb83073-3caf-5e69-bad9-51a9c4ea3f3c",
+              "name": "phoneE164",
+              "value": "={{ String($json.phone ?? '').replace(/\\D/g, '').replace(/^(\\d{10})$/, '1$1').replace(/^(\\d+)$/, '+$1') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "6fe00d82-6deb-5ccc-9ad9-bc0d0812c2a9",
+      "name": "Hash Email (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        620,
+        1200
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.emailNormalized }}",
+        "dataPropertyName": "emailSha256",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "0c194a08-4cc8-5307-b23d-18c8d984525d",
+      "name": "Hash Phone for Google (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        844,
+        1200
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.phoneE164 }}",
+        "dataPropertyName": "phoneSha256Google",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "9c38ab82-feb1-58b4-87eb-1f9604e99ef2",
+      "name": "Hash Phone for Meta (SHA-256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1068,
+        1200
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.phoneDigits }}",
+        "dataPropertyName": "phoneSha256Meta",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "a7bec233-66a7-562d-88bf-183d683457c7",
+      "name": "Completed or Retract?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1292,
+        1200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "38d2119d-1968-580e-b829-32ffd49108b2",
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "857e6371-30f6-5850-bee7-58a9eb436016",
+      "name": "Build Google + Meta payloads",
+      "notes": "Builds the Google and Meta request bodies. The Google body goes to the next step (validate-only). The Meta body is shown only; going live for Meta means an HTTP Request with a dataset access token and a real dataset ID.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1612,
+        1280
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6626be1a-200b-53ea-8ef0-17c60b056c2b",
+              "name": "metaDryRun",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "e602558f-85e7-5d9d-bfe6-0e1c04c4fee1",
+              "name": "notice",
+              "value": "Google: sent to Data Manager in validate-only mode (Google checks the request and records nothing), to a demo Google Ads account's upload-clicks conversion action. Meta: DRY RUN, not sent; the dataset ID is a fake placeholder. Click IDs are simulated.",
+              "type": "string"
+            },
+            {
+              "id": "73bd8bdd-77e0-529f-91b0-f7fe949615bb",
+              "name": "jobberJobId",
+              "value": "={{ $json.jobberJobId }}",
+              "type": "string"
+            },
+            {
+              "id": "25dd6cfc-e720-5594-ac1d-d3f1a5b9c1cc",
+              "name": "googleDataManager",
+              "value": "={{ { method: 'POST', url: 'https://datamanager.googleapis.com/v1/events:ingest', body: { destinations: [ { operatingAccount: { accountType: 'GOOGLE_ADS', accountId: 'YOUR-GOOGLE-ADS-ACCOUNT-ID' }, loginAccount: { accountType: 'GOOGLE_ADS', accountId: 'YOUR-GOOGLE-ADS-MANAGER-ID' }, productDestinationId: 'YOUR-CONVERSION-ACTION-ID' } ], encoding: 'HEX', validateOnly: true, consent: { adUserData: 'CONSENT_GRANTED', adPersonalization: 'CONSENT_GRANTED' }, events: [ { transactionId: $json.jobberJobId, eventTimestamp: ($json.completedAt ? DateTime.fromISO($json.completedAt) : $now).toISO(), eventSource: 'WEB', conversionValue: Number($json.jobTotal ?? 0), currency: $json.currency || 'USD', adIdentifiers: Object.fromEntries(['gclid', 'gbraid', 'wbraid'].filter(k => $json[k]).map(k => [k, $json[k]])), userData: { userIdentifiers: [ $json.emailNormalized ? { emailAddress: $json.emailSha256 } : null, $json.phoneE164 ? { phoneNumber: $json.phoneSha256Google } : null ].filter(Boolean) } } ] } } }}",
+              "type": "object"
+            },
+            {
+              "id": "26261cbd-7c18-5989-9a9b-3c49b6d3f924",
+              "name": "metaConversionsApi",
+              "value": "={{ { method: 'POST', url: 'https://graph.facebook.com/v27.0/FAKE_DATASET_ID/events', accessToken: 'would come from an n8n credential, never the body', body: { data: [ { event_name: 'Purchase', event_time: Math.floor(($json.completedAt ? DateTime.fromISO($json.completedAt) : $now).toSeconds()), event_id: $json.jobberJobId, action_source: 'physical_store', user_data: Object.fromEntries([ ['em', $json.emailNormalized ? [$json.emailSha256] : null], ['ph', $json.phoneDigits ? [$json.phoneSha256Meta] : null], ['fbc', $json.fbclid ? 'fb.1.' + ($json.leadCreatedAt ? DateTime.fromISO($json.leadCreatedAt) : $now).toMillis() + '.' + $json.fbclid : null] ].filter(e => e[1])), custom_data: { value: Number($json.jobTotal ?? 0), currency: $json.currency || 'USD' } } ] } } }}",
+              "type": "object"
+            },
+            {
+              "id": "ab8115a2-934c-5a94-8d2d-ccfc7122faf4",
+              "name": "attributionUsed",
+              "value": "={{ { gclid: $json.gclid || null, gbraid: $json.gbraid || null, wbraid: $json.wbraid || null, fbclid: $json.fbclid || null, utm_source: $json.utm_source || null, utm_medium: $json.utm_medium || null, utm_campaign: $json.utm_campaign || null, utm_term: $json.utm_term || null, utm_content: $json.utm_content || null } }}",
+              "type": "object"
+            },
+            {
+              "id": "e2860b02-5d3a-5d1c-bd5a-6f810304cd69",
+              "name": "choices",
+              "value": "Meta action_source = physical_store: Meta's offline events guide says to use it for offline sales (checked 2026-11-14); system_generated is only for Meta Instant Form leads. Google eventSource = WEB, following Google's offline click conversion example; the lead came from a website form.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "465fc4e1-241b-51ab-968b-35136ad2fd78",
+      "name": "DRY RUN: Google retraction (not sent)",
+      "notes": "Builds the retraction body and stops. Google Data Manager documents restatements but no retraction (checked 2026-11-14), so this uses the Google Ads API conversion adjustment. Meta has no retraction.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1612,
+        1480
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "20cbc521-6034-5c3c-afd1-d6bfed8fbd13",
+              "name": "dryRun",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "74af3503-0712-5559-93a0-3759b6563c69",
+              "name": "notice",
+              "value": "DRY RUN, not sent. Test build with simulated click IDs. Nothing was sent to Google or Meta. Account and conversion action IDs are fake placeholders.",
+              "type": "string"
+            },
+            {
+              "id": "a6571e90-c006-5b11-b89f-405dac13bb60",
+              "name": "jobberJobId",
+              "value": "={{ $json.jobberJobId }}",
+              "type": "string"
+            },
+            {
+              "id": "2bf7b9b0-105d-590a-889c-b90ef8afdc64",
+              "name": "googleAdsRetraction",
+              "value": "={{ { method: 'POST', url: 'https://googleads.googleapis.com/v26/customers/0000000000:uploadConversionAdjustments', body: { conversionAdjustments: [ { conversionAction: 'customers/0000000000/conversionActions/000000000', adjustmentType: 'RETRACTION', orderId: $json.jobberJobId, adjustmentDateTime: $now.toFormat('yyyy-MM-dd HH:mm:ssZZ') } ], partialFailure: true, validateOnly: true } } }}",
+              "type": "object"
+            },
+            {
+              "id": "490b0c8a-4a49-53bf-ae90-d7fea861c315",
+              "name": "googleNote",
+              "value": "Google Data Manager documents restating a conversion (same transactionId, new value) but not retracting one (checked 2026-11-14). The Google Ads API RETRACTION matches on orderId = the Jobber job ID; whether it matches a conversion first uploaded through Data Manager is not confirmed in Google's docs. Adjustments don't work for wbraid conversions.",
+              "type": "string"
+            },
+            {
+              "id": "4dd7f773-5cdc-5d41-ac94-4c0fc02b8077",
+              "name": "metaNote",
+              "value": "No Meta payload: the Conversions API has no way to retract, delete or adjust an event after it is sent (checked Meta's Conversions API docs 2026-11-14).",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "906599ce-8054-50d3-af55-93e4f51b2b3f",
+      "name": "Note 1 - Inputs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1020
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 360,
+        "color": 2,
+        "content": "## 1 · Inputs and normalizing\nTyped inputs from the status sync. Email is trimmed and lowercased; phone becomes E.164 for Google and digits only for Meta."
+      }
+    },
+    {
+      "id": "71d60233-4694-5f63-978b-a1f39cb2c311",
+      "name": "Note 2 - Hash",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        1020
+      ],
+      "parameters": {
+        "width": 932,
+        "height": 360,
+        "color": 4,
+        "content": "## 2 · Hash and route\nSHA-256 hashes with the Crypto node, then completed sales and retractions take separate paths."
+      }
+    },
+    {
+      "id": "f1ad6513-378f-588b-87d1-299105ad4e66",
+      "name": "Note 3 - Report",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1532,
+        1020
+      ],
+      "parameters": {
+        "width": 708,
+        "height": 640,
+        "color": 5,
+        "content": "## 3 · Google validate-only, Meta and retraction dry run\nGoogle: the Data Manager event is sent with validateOnly forced on, so Google checks it against a demo Google Ads account and records nothing. Meta and the Google retraction stay dry runs (bodies shown, nothing sent)."
+      }
+    },
+    {
+      "id": "6f1de744-6b8e-53ea-b947-0a37677e828c",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        0
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 960,
+        "color": 1,
+        "content": "# Conversion Reporting (Google validate-only, Meta dry run)\nCalled by \"Water Treatment Demo: Jobber Status to HighLevel\" when a job is completed, or when a job that was completed is cancelled or deleted. It hashes the customer's email and phone and builds the conversion events for Google and Meta.\n**Limits:** click IDs are simulated. Google only checks the event (validate-only) and records nothing; Meta and the Google retraction are dry runs that build the request and send nothing.\n\n### How it works\n1. **Inputs:** job ID, completion time, total, email, phone and the click IDs and UTMs from the job's opportunity.\n2. **Hash:** email trimmed and lowercased, phone in E.164, SHA-256 with n8n's Crypto node. Hashes exist only in this run, never in HighLevel.\n3. **Report:** a completed job's Google Data Manager event is sent with validateOnly on, to a demo Google Ads account under a manager account. The Meta Purchase event and the Google Ads retraction for a reversed sale are dry runs. Meta has no retraction.\n\n### Systems and access\n- **Google Data Manager API:** `Google Data Manager`, OAuth2.\n- **Meta Conversions API:** not connected; the dataset ID is a placeholder.\n\n### If it fails\nAny failed step runs \"Water Treatment Demo: Sync Error Alert\", which emails the owner. The Google call retries 3 times, 5 seconds apart. Most likely break: Google rejecting the event, for example an expired OAuth connection or a changed conversion action. The status sync doesn't wait for this workflow, so a failure here never holds up the HighLevel update. **Safe to re-run:** validate-only records nothing. Once live, Google dedupes on the Jobber Job ID as the transaction ID.\n\n### Going fully live\nGoogle: remove the validateOnly override once real clicks exist. Meta: replace its dry-run body with an HTTP Request using a dataset and access token.\n\n### Changes\n- 2026-11-16: canvas regrouped; overview expanded with access, failure and change sections; Handoff note added."
+      }
+    },
+    {
+      "id": "cc92c6af-7b80-5bba-b0bf-69c1ba12e168",
+      "name": "Google Data Manager (validate only)",
+      "notes": "Why HTTP: n8n has no Data Manager node. validateOnly is forced to true here, so Google checks the event and records nothing. Going fully live means removing that override and using real clicks.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        1836,
+        1280
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.googleDataManager.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ...$json.googleDataManager.body, validateOnly: true }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleOAuth2Api": {
+          "name": "Google Data Manager",
+          "id": "YOUR-GOOGLE-DATA-MANAGER-CREDENTIAL-ID"
+        }
+      }
+    },
+    {
+      "id": "7d374c2a-02ff-5230-a2cb-4db52dc1b538",
+      "name": "Handoff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        0
+      ],
+      "parameters": {
+        "width": 1100,
+        "height": 960,
+        "color": 1,
+        "content": "# Handoff\n### Data map\n**Inputs → Google Data Manager event**\n- jobberJobId → transactionId (dedupe key)\n- completedAt → eventTimestamp (now, if empty)\n- jobTotal, currency → conversionValue, currency\n- gclid / gbraid / wbraid → adIdentifiers (only the ones present)\n- email → SHA-256 of trimmed, lowercased email → emailAddress\n- phone → SHA-256 of E.164 (+1...) → phoneNumber\n\n**Inputs → Meta Purchase event (dry run)**\n- jobberJobId → event_id; completedAt → event_time\n- jobTotal, currency → value, currency; action_source = physical_store\n- email → em; phone → SHA-256 of digits without + → ph\n- fbclid + leadCreatedAt → fbc\n\n**Retraction (dry run):** jobberJobId → Google Ads conversion adjustment orderId, type RETRACTION.\n\n### How to test\nRun a small test workflow, which calls this workflow with a sample completed $2,450 job, or complete a job in the Jobber test account so the status sync calls it.\n\n**Good result:** Google Data Manager (validate only) returns without an error; Build Google + Meta payloads shows both bodies with hashed email and phone; for a retraction, the DRY RUN node shows the adjustment body; no alert email."
+      }
+    }
+  ],
+  "connections": {
+    "When Called by Status Sync": {
+      "main": [
+        [
+          {
+            "node": "Normalize Email and Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Email and Phone": {
+      "main": [
+        [
+          {
+            "node": "Hash Email (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash Email (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Hash Phone for Google (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash Phone for Google (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Hash Phone for Meta (SHA-256)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash Phone for Meta (SHA-256)": {
+      "main": [
+        [
+          {
+            "node": "Completed or Retract?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Completed or Retract?": {
+      "main": [
+        [
+          {
+            "node": "Build Google + Meta payloads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DRY RUN: Google retraction (not sent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Google + Meta payloads": {
+      "main": [
+        [
+          {
+            "node": "Google Data Manager (validate only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "YOUR-SYNC-ERROR-ALERT-WORKFLOW-ID",
+    "timezone": "America/Los_Angeles",
+    "executionOrder": "v1"
+  }
+}

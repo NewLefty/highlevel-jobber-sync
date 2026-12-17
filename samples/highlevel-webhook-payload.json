@@ -1,0 +1,20 @@
+{
+  "_note": "Payload captured 2026-11-14 from the HighLevel workflow Webhook action, for a fake test lead. IDs replaced with placeholders; browser, IP and attribution blocks removed. It predates the ad and water test fields, which arrive inside customData. The spelling of pipleline_stage is HighLevel's.",
+  "contact_id": "EXAMPLE-CONTACT-ID",
+  "first_name": "Pat",
+  "last_name": "Testlead",
+  "full_name": "Pat Testlead",
+  "email": "pat.testlead@example.com",
+  "phone": "+16145550142",
+  "contact_source": "Free Water Test Request",
+  "contact_type": "lead",
+  "opportunity_name": "Pat Testlead",
+  "status": "open",
+  "pipleline_stage": "New Lead",
+  "pipeline_id": "YOUR-PIPELINE-ID",
+  "id": "EXAMPLE-OPPORTUNITY-ID",
+  "pipeline_name": "Water Treatment Leads",
+  "location": { "name": "Clearwater Home Water (TEST)", "id": "YOUR-HIGHLEVEL-LOCATION-ID" },
+  "workflow": { "id": "EXAMPLE-WORKFLOW-ID", "name": "Lead to Jobber (n8n sync)" },
+  "customData": { "sync_source": "ghl_form" }
+}
