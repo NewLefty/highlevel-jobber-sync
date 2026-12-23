@@ -1,12 +1,12 @@
 # HighLevel and Jobber two-way sync
 
-**Test build, not production. Built and tested in November 2026, wound down on December 9, 2026 when the HighLevel trial was ending.** It can no longer be run live, so this repo shows it through the workflow exports and screenshots.
+**Portfolio build, not production. Built and run in November 2026, wound down on December 9, 2026 when the HighLevel trial was ending.** It can no longer be run live, so this repo shows it through the workflow exports and screenshots.
 
 Many home-service companies take leads in a marketing CRM and run the work in a separate field-service tool. Someone retypes each lead, and the CRM never finds out which leads became paid jobs. This build connects the two (HighLevel and Jobber) through n8n, for a made-up water treatment company: leads go out to the job system, and quotes, jobs and dollar values come back to the lead they started from, along with the ad click that produced it.
 
-![HighLevel pipeline board with stages Sent to Jobber, Quote Sent, Quote Approved, Booked and Completed. A test lead sits in Booked at $3,200 and another in Completed, marked Won, at $6,000.](docs/images/pipeline-board.jpg)
+![HighLevel pipeline board with stages Sent to Jobber, Quote Sent, Quote Approved, Booked and Completed. A made-up lead sits in Booked at $3,200 and another in Completed, marked Won, at $6,000.](docs/images/pipeline-board.jpg)
 
-*The test pipeline in HighLevel, captured December 9, 2026. All leads are fake. The column totals also include cancelled test jobs.*
+*The pipeline in HighLevel, captured December 9, 2026. All leads are fake. The column totals also include cancelled jobs.*
 
 ## What it shows
 
@@ -54,16 +54,16 @@ flowchart LR
 
 ![Opportunity for the fake customer Rosa Revenuetest in the Completed stage, status Won, value $2,450](docs/images/opportunity-won.jpg)
 
-*A test job after it was completed in Jobber: the sync moved it to Completed, marked it Won and set the $2,450 value.*
+*A job after it was completed in Jobber: the sync moved it to Completed, marked it Won and set the $2,450 value.*
 
 ## Real vs. simulated
 
 | Part | What actually happened |
 |---|---|
-| HighLevel and Jobber | Real APIs and webhooks, on a trial account and a developer test account |
+| HighLevel and Jobber | Real APIs and webhooks, on a trial account and a developer account |
 | Company, leads and jobs | Made up |
 | Ad clicks | Simulated: made-up click IDs in test links. No ads, no spend |
-| Google conversion event | Sent to Google's live Data Manager API in **validate-only** mode, against a demo Google Ads account. Google checks the request and records nothing |
+| Google conversion event | Sent to Google's live Data Manager API in **validate-only** mode, against a separate Google Ads account. Google checks the request and records nothing |
 | Meta conversion event | Payload built and shown in the run. **Never sent** |
 | Google retraction for a reversed sale | Payload built only. **Never sent** |
 
